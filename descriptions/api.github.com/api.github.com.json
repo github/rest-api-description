@@ -60706,6 +60706,9 @@
             "$ref": "#/components/parameters/secret-scanning-custom-pattern-push-protection"
           },
           {
+            "$ref": "#/components/parameters/secret-scanning-custom-pattern-dry-run-status"
+          },
+          {
             "$ref": "#/components/parameters/secret-scanning-custom-pattern-sort"
           },
           {
@@ -60942,6 +60945,278 @@
           },
           "412": {
             "$ref": "#/components/responses/precondition_failed"
+          }
+        }
+      }
+    },
+    "/orgs/{org}/secret-scanning/custom-patterns/dry-runs": {
+      "post": {
+        "summary": "Bulk dry run organization custom patterns",
+        "description": "Starts a dry run for several unpublished secret scanning custom patterns in an organization.\nThe request is all-or-nothing: if any pattern cannot be dry run, no dry run is started.\n\nIf `selected_repository_ids` is omitted, the dry run covers all repositories in the organization.\nRepositories that do not belong to the organization, or that do not have secret scanning\nenabled, are ignored.\n\nPersonal access tokens (classic) need the `write:org` scope to use this endpoint.",
+        "tags": [
+          "secret-scanning"
+        ],
+        "operationId": "secret-scanning/bulk-dry-run-org-custom-patterns",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/secret-scanning/custom-patterns#bulk-dry-run-organization-custom-patterns"
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "secret-scanning",
+          "subcategory": "custom-patterns"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "patterns"
+                ],
+                "properties": {
+                  "patterns": {
+                    "type": "array",
+                    "description": "The list of custom patterns to dry run (maximum 100).",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/components/schemas/secret-scanning-custom-pattern-to-dry-run"
+                    }
+                  },
+                  "selected_repository_ids": {
+                    "type": "array",
+                    "description": "The IDs of the repositories to dry run the patterns against (minimum 1, maximum 10).\nIf omitted, the dry run covers all repositories in the organization.",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "integer",
+                      "description": "Unique identifier of the repository."
+                    }
+                  }
+                }
+              },
+              "examples": {
+                "default": {
+                  "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-request"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The dry run was started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "dry_run_id"
+                  ],
+                  "properties": {
+                    "dry_run_id": {
+                      "type": "integer",
+                      "description": "The ID of the dry run that was started."
+                    }
+                  }
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-response"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "412": {
+            "$ref": "#/components/responses/precondition_failed"
+          },
+          "422": {
+            "description": "Validation failed for the request or for one or more patterns.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A summary message describing the error."
+                    },
+                    "validation_errors": {
+                      "type": "object",
+                      "description": "A map of validation errors keyed by the zero-based index of the pattern that failed.",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "errors": {
+                            "type": "array",
+                            "description": "List of validation errors for this pattern.",
+                            "items": {
+                              "$ref": "#/components/schemas/secret-scanning-custom-pattern-validation-error"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{org}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}": {
+      "get": {
+        "summary": "Get bulk dry run status for organization custom patterns",
+        "description": "Gets the status of a bulk dry run of secret scanning custom patterns in an organization, as well as the dry run result for each custom pattern in the run.\n\nPersonal access tokens (classic) need the `read:org` scope to use this endpoint.",
+        "tags": [
+          "secret-scanning"
+        ],
+        "operationId": "secret-scanning/get-bulk-dry-run-org-custom-patterns",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/secret-scanning/custom-patterns#get-bulk-dry-run-status-for-organization-custom-patterns"
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "secret-scanning",
+          "subcategory": "custom-patterns"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "name": "dry_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The ID of the dry run, as returned when the dry run was started."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/secret-scanning-custom-pattern-bulk-dry-run-status"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-status"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel bulk dry run for organization custom patterns",
+        "description": "Cancels a bulk dry run of secret scanning custom patterns in an organization.\nCancellation is asynchronous: the response has a `status` of `cancelling` while the dry run is being stopped.\n\nA dry run that has already completed or been cancelled cannot be cancelled.\n\nPersonal access tokens (classic) need the `write:org` scope to use this endpoint.",
+        "tags": [
+          "secret-scanning"
+        ],
+        "operationId": "secret-scanning/cancel-bulk-dry-run-org-custom-patterns",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/secret-scanning/custom-patterns#cancel-bulk-dry-run-for-organization-custom-patterns"
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "secret-scanning",
+          "subcategory": "custom-patterns"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/org"
+          },
+          {
+            "name": "dry_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The ID of the dry run, as returned when the dry run was started."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The dry run is being cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "dry_run_id",
+                    "status"
+                  ],
+                  "properties": {
+                    "dry_run_id": {
+                      "type": "integer",
+                      "description": "The ID of the dry run that is being cancelled."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "The status of the dry run. Always `cancelling`.",
+                      "enum": [
+                        "cancelling"
+                      ]
+                    }
+                  }
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-cancel-response"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
           }
         }
       }
@@ -101324,6 +101599,9 @@
             "$ref": "#/components/parameters/secret-scanning-custom-pattern-push-protection"
           },
           {
+            "$ref": "#/components/parameters/secret-scanning-custom-pattern-dry-run-status"
+          },
+          {
             "$ref": "#/components/parameters/secret-scanning-custom-pattern-sort"
           },
           {
@@ -101566,6 +101844,274 @@
           },
           "412": {
             "$ref": "#/components/responses/precondition_failed"
+          }
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs": {
+      "post": {
+        "summary": "Bulk dry run repository custom patterns",
+        "description": "Starts a dry run for several unpublished secret scanning custom patterns in a repository.\nThe request is all-or-nothing: if any pattern cannot be dry run, no dry run is started.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.\n\nFine-grained access tokens require the `administration:write` repository permission.",
+        "tags": [
+          "secret-scanning"
+        ],
+        "operationId": "secret-scanning/bulk-dry-run-repo-custom-patterns",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/secret-scanning/custom-patterns#bulk-dry-run-repository-custom-patterns"
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "secret-scanning",
+          "subcategory": "custom-patterns"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "patterns"
+                ],
+                "properties": {
+                  "patterns": {
+                    "type": "array",
+                    "description": "The list of custom patterns to dry run (maximum 100).",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/components/schemas/secret-scanning-custom-pattern-to-dry-run"
+                    }
+                  }
+                }
+              },
+              "examples": {
+                "default": {
+                  "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-repo-request"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The dry run was started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "dry_run_id"
+                  ],
+                  "properties": {
+                    "dry_run_id": {
+                      "type": "integer",
+                      "description": "The ID of the repository dry-run scan that was started."
+                    }
+                  }
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-response"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad_request"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "description": "Validation failed for the request or for one or more patterns.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "description": "A summary message describing the error."
+                    },
+                    "validation_errors": {
+                      "type": "object",
+                      "description": "A map of validation errors keyed by the zero-based index of the pattern that failed.",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "errors": {
+                            "type": "array",
+                            "description": "List of validation errors for this pattern.",
+                            "items": {
+                              "$ref": "#/components/schemas/secret-scanning-custom-pattern-validation-error"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/secret-scanning/custom-patterns/dry-runs/{dry_run_id}": {
+      "get": {
+        "summary": "Get bulk dry run status for repository custom patterns",
+        "description": "Gets the status of a bulk dry run of secret scanning custom patterns in a repository, as well as the dry run result for each custom pattern in the run.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.\n\nFine-grained access tokens require the `administration:write` repository permission.",
+        "tags": [
+          "secret-scanning"
+        ],
+        "operationId": "secret-scanning/get-bulk-dry-run-repo-custom-patterns",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/secret-scanning/custom-patterns#get-bulk-dry-run-status-for-repository-custom-patterns"
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "secret-scanning",
+          "subcategory": "custom-patterns"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "dry_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The ID of the dry run, as returned when the dry run was started."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/secret-scanning-custom-pattern-bulk-dry-run-status"
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-status"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel bulk dry run for repository custom patterns",
+        "description": "Cancels a bulk dry run of secret scanning custom patterns in a repository.\nCancellation is asynchronous: the response has a `status` of `cancelling` while the dry run is being stopped.\n\nA dry run that has already completed or been cancelled cannot be cancelled.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.\n\nFine-grained access tokens require the `administration:write` repository permission.",
+        "tags": [
+          "secret-scanning"
+        ],
+        "operationId": "secret-scanning/cancel-bulk-dry-run-repo-custom-patterns",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/rest/secret-scanning/custom-patterns#cancel-bulk-dry-run-for-repository-custom-patterns"
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "secret-scanning",
+          "subcategory": "custom-patterns"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/owner"
+          },
+          {
+            "$ref": "#/components/parameters/repo"
+          },
+          {
+            "name": "dry_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "The ID of the dry run, as returned when the dry run was started."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The dry run is being cancelled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "dry_run_id",
+                    "status"
+                  ],
+                  "properties": {
+                    "dry_run_id": {
+                      "type": "integer",
+                      "description": "The ID of the dry run that is being cancelled."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "The status of the dry run. Always `cancelling`.",
+                      "enum": [
+                        "cancelling"
+                      ]
+                    }
+                  }
+                },
+                "examples": {
+                  "default": {
+                    "$ref": "#/components/examples/secret-scanning-custom-pattern-bulk-dry-run-cancel-response"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not_found"
+          },
+          "409": {
+            "$ref": "#/components/responses/conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/validation_failed"
           }
         }
       }
@@ -142230,6 +142776,101 @@
         }
       }
     },
+    "secret-scanning-custom-pattern-bulk-dry-run-completed": {
+      "post": {
+        "summary": "This event occurs when there is activity relating to secret scanning custom patterns.\n\nFor more information on custom patterns, see \"[Defining custom patterns for secret scanning](https://docs.github.com/code-security/how-tos/secure-your-secrets/customize-leak-detection/define-custom-patterns).\" For information about the API to manage custom patterns, see \"[Custom patterns](https://docs.github.com/rest/secret-scanning/custom-patterns)\" in the REST API documentation.\n\nTo subscribe to this event, a GitHub App must have at least read-level access for the \"Administration\" permission.\n\nTo receive this event, select **Let me select individual events**, then select **Secret scanning custom patterns**.",
+        "description": "A bulk dry run of secret scanning custom patterns completed.",
+        "operationId": "secret-scanning-custom-pattern/bulk-dry-run-completed",
+        "externalDocs": {
+          "url": "https://docs.github.com/webhooks/webhook-events-and-payloads#secret_scanning_custom_pattern"
+        },
+        "parameters": [
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "example": "GitHub-Hookshot/123abc",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Hook-Id",
+            "in": "header",
+            "example": 12312312,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Event",
+            "in": "header",
+            "example": "secret_scanning_custom_pattern",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Hook-Installation-Target-Id",
+            "in": "header",
+            "example": 123123,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Hook-Installation-Target-Type",
+            "in": "header",
+            "example": "organization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-GitHub-Delivery",
+            "in": "header",
+            "example": "0b989ba4-242f-11e5-81e1-c7b6966d2516",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Hub-Signature-256",
+            "in": "header",
+            "example": "sha256=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/webhook-secret-scanning-custom-pattern-bulk-dry-run-completed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return a 200 status to indicate that the data was received successfully"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "category": "webhooks",
+          "subcategory": "secret_scanning_custom_pattern",
+          "supported-webhook-types": [
+            "business",
+            "repository",
+            "organization",
+            "app"
+          ]
+        }
+      }
+    },
     "secret-scanning-scan-completed": {
       "post": {
         "summary": "This event occurs when secret scanning completes certain scans on a repository. For more information about secret scanning, see \"[About secret scanning](https://docs.github.com/code-security/secret-scanning/about-secret-scanning).\"\n\nScans can originate from multiple events such as updates to a custom pattern, a push to a repository, or updates\nto patterns from partners. For more information on custom patterns, see \"[About custom patterns](https://docs.github.com/code-security/secret-scanning/using-advanced-secret-scanning-and-push-protection-features/custom-patterns).\"\n\nTo subscribe to this event, a GitHub App must have at least read-level access for the \"Secret scanning alerts\" repository permission.",
@@ -167496,6 +168137,52 @@
             "type": "string",
             "format": "date-time",
             "description": "The date and time the custom pattern was last updated in ISO 8601 format."
+          },
+          "dry_run": {
+            "type": "object",
+            "description": "The most recent dry run of the custom pattern. `null` if the custom pattern has no dry run.",
+            "nullable": true,
+            "properties": {
+              "dry_run_id": {
+                "type": "integer",
+                "description": "The ID of the bulk dry run this dry run belongs to. `null` if it was not part of a bulk dry run.",
+                "nullable": true
+              },
+              "status": {
+                "type": "string",
+                "description": "The status of the dry run.",
+                "enum": [
+                  "pending",
+                  "in_progress",
+                  "completed",
+                  "failed",
+                  "cancelled"
+                ]
+              },
+              "match_count": {
+                "type": "integer",
+                "description": "The number of matches the dry run found."
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The date and time the dry run started in ISO 8601 format. `null` if it has not started.",
+                "nullable": true
+              },
+              "finished_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The date and time the dry run finished in ISO 8601 format. `null` if it has not finished.",
+                "nullable": true
+              }
+            },
+            "required": [
+              "dry_run_id",
+              "status",
+              "match_count",
+              "started_at",
+              "finished_at"
+            ]
           }
         },
         "required": [
@@ -167675,6 +168362,123 @@
             "$ref": "#/components/schemas/secret-scanning-row-version"
           }
         }
+      },
+      "secret-scanning-custom-pattern-to-dry-run": {
+        "title": "Secret Scanning Custom Pattern To Dry Run",
+        "description": "A custom pattern to dry run in a bulk operation.",
+        "type": "object",
+        "required": [
+          "pattern_id",
+          "custom_pattern_version"
+        ],
+        "properties": {
+          "pattern_id": {
+            "type": "integer",
+            "description": "The ID of the custom pattern to dry run."
+          },
+          "custom_pattern_version": {
+            "$ref": "#/components/schemas/secret-scanning-row-version"
+          }
+        }
+      },
+      "secret-scanning-custom-pattern-dry-run-result": {
+        "title": "Secret Scanning Custom Pattern Dry Run Result",
+        "description": "The result of a dry run for a single secret scanning custom pattern.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The ID of the custom pattern."
+          },
+          "name": {
+            "type": "string",
+            "description": "The current name of the custom pattern."
+          },
+          "custom_pattern_version": {
+            "$ref": "#/components/schemas/secret-scanning-row-version"
+          },
+          "status": {
+            "type": "string",
+            "description": "The status of the dry run for this pattern.",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "match_count": {
+            "type": "integer",
+            "description": "The number of matches found so far."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the dry run for this pattern finished early. `result_cap_reached` means the match count\nreached the maximum that is recorded. `null` otherwise.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "custom_pattern_version",
+          "status",
+          "match_count",
+          "reason"
+        ]
+      },
+      "secret-scanning-custom-pattern-bulk-dry-run-status": {
+        "title": "Secret Scanning Custom Pattern Bulk Dry Run Status",
+        "description": "The status of a bulk dry run, including the dry run result for each custom pattern in the run.",
+        "type": "object",
+        "properties": {
+          "dry_run_id": {
+            "type": "integer",
+            "description": "The ID of the dry run."
+          },
+          "status": {
+            "type": "string",
+            "description": "The overall status of the dry run.",
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "total_repos": {
+            "type": "integer",
+            "description": "The number of repositories being scanned by the dry run."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The date and time the dry run started in ISO 8601 format. `null` if it has not started.",
+            "nullable": true
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The date and time the dry run finished in ISO 8601 format. `null` if it has not finished.",
+            "nullable": true
+          },
+          "patterns": {
+            "type": "array",
+            "description": "The results for each custom pattern in the dry run. Deleted patterns are not included.",
+            "items": {
+              "$ref": "#/components/schemas/secret-scanning-custom-pattern-dry-run-result"
+            }
+          }
+        },
+        "required": [
+          "dry_run_id",
+          "status",
+          "total_repos",
+          "started_at",
+          "finished_at",
+          "patterns"
+        ]
       },
       "secret-scanning-custom-pattern-to-update": {
         "title": "Secret Scanning Custom Pattern To Update",
@@ -328400,6 +329204,41 @@
           "repository"
         ]
       },
+      "webhook-secret-scanning-custom-pattern-bulk-dry-run-completed": {
+        "title": "secret_scanning_custom_pattern bulk_dry_run_completed event",
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "bulk_dry_run_completed"
+            ]
+          },
+          "dry_run": {
+            "$ref": "#/components/schemas/secret-scanning-custom-pattern-bulk-dry-run-status"
+          },
+          "enterprise": {
+            "$ref": "#/components/schemas/enterprise-webhooks"
+          },
+          "installation": {
+            "$ref": "#/components/schemas/simple-installation"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/organization-simple-webhooks"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/repository-webhooks"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/simple-user"
+          }
+        },
+        "required": [
+          "action",
+          "dry_run",
+          "sender"
+        ]
+      },
       "webhook-secret-scanning-scan-completed": {
         "title": "secret_scanning_scan completed event",
         "type": "object",
@@ -351578,6 +352417,13 @@
             "end_delimiter": null,
             "must_match": null,
             "must_not_match": null,
+            "dry_run": {
+              "dry_run_id": 3921,
+              "status": "completed",
+              "match_count": 42,
+              "started_at": "2024-01-15T10:35:00Z",
+              "finished_at": "2024-01-15T10:40:30Z"
+            },
             "created_at": "2024-01-15T10:30:00Z",
             "updated_at": "2024-01-15T10:30:00Z"
           },
@@ -351669,6 +352515,62 @@
               "custom_pattern_version": "0ujsswThIGTUYm2K8FjOOfXtY1K"
             }
           ]
+        }
+      },
+      "secret-scanning-custom-pattern-bulk-dry-run-request": {
+        "value": {
+          "patterns": [
+            {
+              "pattern_id": 2,
+              "custom_pattern_version": "0ujsswThIGTUYm2K8FjOOfXtY1K"
+            },
+            {
+              "pattern_id": 3,
+              "custom_pattern_version": "3F2PN72dQwZYnXZ3THOXf7DzR6k"
+            }
+          ],
+          "selected_repository_ids": [
+            1296269,
+            1296280
+          ]
+        }
+      },
+      "secret-scanning-custom-pattern-bulk-dry-run-response": {
+        "value": {
+          "dry_run_id": 42
+        }
+      },
+      "secret-scanning-custom-pattern-bulk-dry-run-status": {
+        "value": {
+          "dry_run_id": 2754,
+          "status": "in_progress",
+          "total_repos": 30,
+          "started_at": "2026-06-29T12:00:00Z",
+          "finished_at": null,
+          "patterns": [
+            {
+              "id": 30204,
+              "name": "Example Custom Pattern",
+              "custom_pattern_version": "3F2PN72dQwZYnXZ3THOXf7DzR6k",
+              "status": "completed",
+              "match_count": 1000,
+              "reason": "result_cap_reached"
+            },
+            {
+              "id": 30205,
+              "name": "Another Custom Pattern",
+              "custom_pattern_version": "3F2PN72dQwZYnXZ3THOXf7DzR6A",
+              "status": "in_progress",
+              "match_count": 42,
+              "reason": null
+            }
+          ]
+        }
+      },
+      "secret-scanning-custom-pattern-bulk-dry-run-cancel-response": {
+        "value": {
+          "dry_run_id": 42,
+          "status": "cancelling"
         }
       },
       "secret-scanning-custom-pattern-update-request": {
@@ -366456,6 +367358,20 @@
           }
         ]
       },
+      "secret-scanning-custom-pattern-bulk-dry-run-repo-request": {
+        "value": {
+          "patterns": [
+            {
+              "pattern_id": 2,
+              "custom_pattern_version": "0ujsswThIGTUYm2K8FjOOfXtY1K"
+            },
+            {
+              "pattern_id": 3,
+              "custom_pattern_version": "3F2PN72dQwZYnXZ3THOXf7DzR6k"
+            }
+          ]
+        }
+      },
       "secret-scanning-push-protection-bypass": {
         "value": {
           "reason": "will_fix_later",
@@ -374962,6 +375878,22 @@
           "enum": [
             "enabled",
             "disabled"
+          ]
+        }
+      },
+      "secret-scanning-custom-pattern-dry-run-status": {
+        "name": "dry_run_status",
+        "description": "Filter custom patterns by the status of their dry run. When absent, returns patterns regardless of dry run status.",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "completed",
+            "failed",
+            "cancelled"
           ]
         }
       },
