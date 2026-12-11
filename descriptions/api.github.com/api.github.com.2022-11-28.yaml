@@ -10304,6 +10304,280 @@ paths:
                     description: Which resource was rate limited, present when `error_code`
                       is `rate_limit_exceeded` and the resource is known. One of `api`,
                       `sandbox`, or `token_mint`. Clients should tolerate new values.
+  "/agents/repos/{owner}/{repo}/automations/configuration":
+    get:
+      summary: Get repository automation configuration
+      description: |
+        > [!NOTE]
+        > This endpoint is in public preview and is subject to change.
+
+        Returns server-resolved automation enablement, management permission for the
+        authenticated caller's token, and effective repository policy constraints.
+        Requires repository automation read permission, but remains available when
+        the automation rollout, public repository restrictions, or admin policy
+        disables automations. This read does not authorize a subsequent mutation or
+        guarantee that any particular automation can execute.
+
+        To call this endpoint, OAuth app tokens and personal access tokens (classic)
+        need the `repo` scope, or the `public_repo` scope for public repositories.
+        Fine-grained user tokens need "Agent tasks" repository permissions (read)
+        when the repository uses Agent tasks permission mode, or "Contents"
+        repository permissions (read) in legacy mode. GitHub App installation access
+        tokens are not supported.
+
+        **Fine-grained access tokens for "Get repository automation configuration"**
+
+        This endpoint works with the following fine-grained token types:
+
+        * [GitHub App user access tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app)
+        * [Fine-grained personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)
+
+        The required fine-grained token permission depends on the repository permission mode:
+
+        * "Agent tasks" repository permissions (read) when Agent tasks permission mode is enabled
+        * "Contents" repository permissions (read) in legacy mode
+
+        GitHub App installation access tokens are not supported for this endpoint.
+      tags:
+      - agent-automations
+      operationId: agent-automations/get-repo-automation-configuration
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/agent-automations/agent-automations#get-repository-automation-configuration
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: agent-automations
+        subcategory: agent-automations
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        description: The account owner of the repository. The name is not case sensitive.
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        description: The name of the repository. The name is not case sensitive.
+      responses:
+        '200':
+          description: Repository automation configuration resolved successfully
+          headers:
+            Cache-Control:
+              description: Caller-specific configuration must not be stored in a shared
+                or persistent cache.
+              schema:
+                type: string
+                example: private, no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Effective repository automation enablement, caller management
+                  permission, and policy constraints.
+                required:
+                - automations_enabled
+                - can_manage_automations
+                - allow_read_access_triggers
+                - require_trigger_scoped_writes
+                properties:
+                  automations_enabled:
+                    type: boolean
+                    description: Whether repository rollout, visibility restrictions,
+                      and effective organization and repository policies permit automations,
+                      independent of the caller's write permission.
+                  can_manage_automations:
+                    type: boolean
+                    description: Whether automations are enabled and the authenticated
+                      caller's token has the repository permission required to manage
+                      them. Always false when automations_enabled is false. Creating
+                      or changing an automation still validates the submitted definition
+                      and current authorization.
+                  allow_read_access_triggers:
+                    type: boolean
+                    description: Whether repository policy permits an automation to
+                      accept events from read-access actors. Individual automations
+                      may still require write access.
+                  require_trigger_scoped_writes:
+                    type: boolean
+                    description: Whether effective policy and its enforcement rollout
+                      require writes to stay scoped to the triggering resource.
+              examples:
+                reader:
+                  value:
+                    automations_enabled: true
+                    can_manage_automations: false
+                    allow_read_access_triggers: false
+                    require_trigger_scoped_writes: true
+                disabled:
+                  value:
+                    automations_enabled: false
+                    can_manage_automations: false
+                    allow_read_access_triggers: true
+                    require_trigger_scoped_writes: false
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                type: object
+                description: |-
+                  Structured error response following GitHub REST API conventions.
+                  For 422 Unprocessable Entity the errors array contains validation
+                  details; for other error status codes only message and
+                  documentation_url are returned.
+                required:
+                - message
+                - documentation_url
+                properties:
+                  message:
+                    type: string
+                    description: Summary message (e.g. "Validation Failed", "Not Found")
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      description: A single validation error
+                      required:
+                      - code
+                      properties:
+                        code:
+                          type: string
+                          enum:
+                          - missing
+                          - missing_field
+                          - invalid
+                          - already_exists
+                          - unprocessable
+                          - custom
+                          description: Machine-readable error code
+                        message:
+                          type: string
+                          description: Human-readable message (populated when code
+                            is "custom")
+                    description: List of validation errors (present only for 422 responses)
+                  documentation_url:
+                    type: string
+                    description: URL to relevant API documentation
+                  error_code:
+                    type: string
+                    description: Stable machine-readable code identifying the specific
+                      known failure. Omitted for failures without a classified cause.
+                  limited_resource:
+                    type: string
+                    description: Which resource was rate limited, present when `error_code`
+                      is `rate_limit_exceeded` and the resource is known. One of `api`,
+                      `sandbox`, or `token_mint`. Clients should tolerate new values.
+        '404':
+          description: Repository not found or access denied
+          content:
+            application/json:
+              schema:
+                type: object
+                description: |-
+                  Structured error response following GitHub REST API conventions.
+                  For 422 Unprocessable Entity the errors array contains validation
+                  details; for other error status codes only message and
+                  documentation_url are returned.
+                required:
+                - message
+                - documentation_url
+                properties:
+                  message:
+                    type: string
+                    description: Summary message (e.g. "Validation Failed", "Not Found")
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      description: A single validation error
+                      required:
+                      - code
+                      properties:
+                        code:
+                          type: string
+                          enum:
+                          - missing
+                          - missing_field
+                          - invalid
+                          - already_exists
+                          - unprocessable
+                          - custom
+                          description: Machine-readable error code
+                        message:
+                          type: string
+                          description: Human-readable message (populated when code
+                            is "custom")
+                    description: List of validation errors (present only for 422 responses)
+                  documentation_url:
+                    type: string
+                    description: URL to relevant API documentation
+                  error_code:
+                    type: string
+                    description: Stable machine-readable code identifying the specific
+                      known failure. Omitted for failures without a classified cause.
+                  limited_resource:
+                    type: string
+                    description: Which resource was rate limited, present when `error_code`
+                      is `rate_limit_exceeded` and the resource is known. One of `api`,
+                      `sandbox`, or `token_mint`. Clients should tolerate new values.
+        '503':
+          description: Configuration could not be resolved; retry rather than treating
+            this as a policy decision
+          content:
+            application/json:
+              schema:
+                type: object
+                description: |-
+                  Structured error response following GitHub REST API conventions.
+                  For 422 Unprocessable Entity the errors array contains validation
+                  details; for other error status codes only message and
+                  documentation_url are returned.
+                required:
+                - message
+                - documentation_url
+                properties:
+                  message:
+                    type: string
+                    description: Summary message (e.g. "Validation Failed", "Not Found")
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      description: A single validation error
+                      required:
+                      - code
+                      properties:
+                        code:
+                          type: string
+                          enum:
+                          - missing
+                          - missing_field
+                          - invalid
+                          - already_exists
+                          - unprocessable
+                          - custom
+                          description: Machine-readable error code
+                        message:
+                          type: string
+                          description: Human-readable message (populated when code
+                            is "custom")
+                    description: List of validation errors (present only for 422 responses)
+                  documentation_url:
+                    type: string
+                    description: URL to relevant API documentation
+                  error_code:
+                    type: string
+                    description: Stable machine-readable code identifying the specific
+                      known failure. Omitted for failures without a classified cause.
+                  limited_resource:
+                    type: string
+                    description: Which resource was rate limited, present when `error_code`
+                      is `rate_limit_exceeded` and the resource is known. One of `api`,
+                      `sandbox`, or `token_mint`. Clients should tolerate new values.
   "/agents/repos/{owner}/{repo}/automations/{automation_id}":
     get:
       summary: Get an automation
@@ -83270,6 +83544,19 @@ paths:
                 new_name:
                   type: string
                   description: The new name to be given to the repository.
+                custom_properties:
+                  type: object
+                  description: Custom property values to set when the transfer does
+                    not require approval from the new owner. The keys are custom property
+                    names, and the values are the corresponding custom property values.
+                  additionalProperties:
+                    oneOf:
+                    - type: string
+                      nullable: true
+                    - type: array
+                      items:
+                        type: string
+                    nullable: true
                 team_ids:
                   type: array
                   description: ID of the team or teams to add to the repository. Teams
@@ -83286,6 +83573,9 @@ paths:
                   - 12
                   - 345
                   new_name: octorepo
+                  custom_properties:
+                    environment: production
+                    team: octoengineering
       responses:
         '202':
           description: Response
