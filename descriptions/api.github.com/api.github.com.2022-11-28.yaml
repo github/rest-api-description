@@ -61366,6 +61366,70 @@ paths:
         enabledForGitHubApps: true
         category: code-quality
         subcategory: code-quality
+  "/repos/{owner}/{repo}/code-scanning/agentic-autofixes":
+    post:
+      summary: Send code scanning alerts to agentic autofix
+      description: |-
+        Starts a single agentic autofix session that attempts to fix all of the given code scanning alerts together, in the same way as selecting multiple alerts and assigning them to Copilot from the alert list. You can send up to 25 alerts in a single request.
+
+        The session runs asynchronously. A successful response means that the session was queued, not that the alerts have been fixed.
+
+        Users must have write access to the repository and permission to manage code scanning alerts. GitHub App tokens and fine-grained personal access tokens require write access to both the "Contents" and "Code scanning alerts" repository permissions.
+
+        OAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint with private or public repositories, or the `public_repo` scope to use this endpoint with only public repositories.
+      tags:
+      - code-scanning
+      operationId: code-scanning/create-agentic-autofix
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/code-scanning/code-scanning#send-code-scanning-alerts-to-agentic-autofix
+      parameters:
+      - "$ref": "#/components/parameters/owner"
+      - "$ref": "#/components/parameters/repo"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                alert_numbers:
+                  type: array
+                  description: The numbers of the code scanning alerts to fix in a
+                    single agentic autofix session.
+                  minItems: 1
+                  maxItems: 25
+                  items:
+                    type: integer
+                    minimum: 1
+              required:
+              - alert_numbers
+              additionalProperties: false
+            examples:
+              default:
+                value:
+                  alert_numbers:
+                  - 1
+                  - 3
+                  - 5
+      responses:
+        '202':
+          description: The agentic autofix session was queued.
+        '400':
+          "$ref": "#/components/responses/bad_request"
+        '403':
+          "$ref": "#/components/responses/code_scanning_forbidden_write"
+        '404':
+          "$ref": "#/components/responses/not_found"
+        '422':
+          "$ref": "#/components/responses/validation_failed"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: code-scanning
+        subcategory: code-scanning
   "/repos/{owner}/{repo}/code-scanning/ai-scan":
     get:
       summary: Get AI Scan enablement for a repository
@@ -76978,6 +77042,554 @@ paths:
         enabledForGitHubApps: true
         category: pulls
         subcategory: pulls
+  "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts":
+    get:
+      summary: List pull request artifacts
+      description: |-
+        > [!NOTE]
+        > This endpoint is in public preview and is subject to change.
+
+        Lists artifacts attached to a pull request.
+        Authentication is required, including for public repositories.
+        Results are paginated using the `page` and `per_page` parameters and `Link` headers.
+
+        By default, returns the newest retained version of each artifact matching the
+        pull request's current head commit. If an artifact has no matching version,
+        returns its newest retained version without a commit association instead.
+        Artifacts with neither are omitted. Both timestamps describe the selected version. Use `all` to select
+        the newest retained version of each artifact regardless of commit.
+      tags:
+      - pulls
+      operationId: pulls/list-pull-request-artifacts
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/pulls/artifacts#list-pull-request-artifacts
+      parameters:
+      - "$ref": "#/components/parameters/owner"
+      - "$ref": "#/components/parameters/repo"
+      - "$ref": "#/components/parameters/pull-number"
+      - name: commit_oid
+        description: |-
+          `current` (the default) selects the pull request's current head commit.
+          A full commit object ID selects that commit's newest retained version of
+          each artifact, falling back to its newest retained version without a commit
+          association when there is no match. Artifacts with neither are omitted.
+          `all` disables filtering, including artifacts without a commit association.
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: "^(current|all|[0-9a-f]{40}(?:[0-9a-f]{24})?)$"
+          default: current
+      - "$ref": "#/components/parameters/page"
+      - "$ref": "#/components/parameters/per-page"
+      responses:
+        '200':
+          description: A page of artifacts attached to the pull request.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/pull-request-artifact"
+              examples:
+                default:
+                  value:
+                  - id: 42
+                    number: 7
+                    type: generic
+                    name: test-results
+                    body: |-
+                      ## Results
+
+                      All tests passed.
+                    commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: monalisa
+                      id: 1
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-02T12:00:00Z'
+                  - id: 43
+                    number: 8
+                    type: embedded_html
+                    name: html-report
+                    body: <!doctype html><html lang="en"><head><title>Results</title></head><body><h1>All
+                      tests passed</h1></body></html>
+                    commit_oid:
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: monalisa
+                      id: 1
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-02T12:00:00Z'
+        '404':
+          "$ref": "#/components/responses/not_found"
+        '422':
+          "$ref": "#/components/responses/validation_failed_simple"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: pulls
+        subcategory: artifacts
+  "/repos/{owner}/{repo}/pulls/{pull_number}/artifacts/{identifier}":
+    get:
+      summary: Get a pull request artifact
+      description: |-
+        > [!NOTE]
+        > This endpoint is in public preview and is subject to change.
+
+        Gets any artifact on a pull request by its number, along with a page of its retained versions ordered
+        from newest to oldest. Authentication is required, including for public repositories.
+        Artifacts can only be fetched by number: a value that is not made up only of digits returns `404`.
+      tags:
+      - pulls
+      operationId: pulls/get-pull-request-artifact
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/pulls/artifacts#get-a-pull-request-artifact
+      parameters:
+      - "$ref": "#/components/parameters/owner"
+      - "$ref": "#/components/parameters/repo"
+      - "$ref": "#/components/parameters/pull-number"
+      - "$ref": "#/components/parameters/pull-request-artifact"
+      - "$ref": "#/components/parameters/page"
+      - "$ref": "#/components/parameters/per-page"
+      responses:
+        '200':
+          description: The requested artifact and a page of its versions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - artifact
+                - versions
+                - has_next_page
+                properties:
+                  artifact:
+                    "$ref": "#/components/schemas/pull-request-artifact"
+                  versions:
+                    type: array
+                    description: The artifact's retained versions, ordered from newest
+                      to oldest.
+                    items:
+                      "$ref": "#/components/schemas/pull-request-artifact-version"
+                  has_next_page:
+                    type: boolean
+                    description: Whether another page of retained versions is available.
+              examples:
+                default:
+                  value:
+                    artifact:
+                      id: 42
+                      number: 7
+                      type: generic
+                      name: test-results
+                      body: |-
+                        ## Results
+
+                        All tests passed.
+                      commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+                      creator:
+                        login: monalisa
+                        id: 1
+                      updated_by_actor:
+                        login: octocat
+                        id: 2
+                      created_at: '2026-10-01T12:00:00Z'
+                      updated_at: '2026-10-02T12:00:00Z'
+                    versions:
+                    - version: 2
+                      name: test-results
+                      body: |-
+                        ## Results
+
+                        All tests passed.
+                      commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+                      actor:
+                        login: octocat
+                        id: 2
+                      created_at: '2026-10-02T12:00:00Z'
+                    - version: 1
+                      name: test-results
+                      body: |-
+                        ## Results
+
+                        Two tests failed.
+                      commit_oid:
+                      actor:
+                        login: monalisa
+                        id: 1
+                      created_at: '2026-10-01T12:00:00Z'
+                    has_next_page: false
+        '404':
+          "$ref": "#/components/responses/not_found"
+        '422':
+          "$ref": "#/components/responses/validation_failed_simple"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: pulls
+        subcategory: artifacts
+    put:
+      summary: Create or update a pull request artifact
+      description: |-
+        > [!NOTE]
+        > This endpoint is in public preview and is subject to change.
+
+        Creates or updates the authenticated caller's artifact with the given name on a pull request.
+        Authentication and permission to write pull request artifacts are required.
+        Artifacts can only be created or replaced by name: a value made up only of digits returns `422`.
+
+        Set `type` to `embedded_html` and provide HTML source in `body` to create or update an HTML artifact.
+        An omitted type defaults to `generic` on both creation and update.
+        The type cannot be changed; omitting it when updating an HTML artifact returns a conflict.
+      tags:
+      - pulls
+      operationId: pulls/create-or-update-pull-request-artifact
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/pulls/artifacts#create-or-update-a-pull-request-artifact
+      parameters:
+      - "$ref": "#/components/parameters/owner"
+      - "$ref": "#/components/parameters/repo"
+      - "$ref": "#/components/parameters/pull-number"
+      - "$ref": "#/components/parameters/pull-request-artifact"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - generic
+                  - embedded_html
+                  description: The immutable artifact type. Omission defaults to generic
+                    on both creation and update. HTML artifacts require embedded_html
+                    on every create or update request.
+                body:
+                  type: string
+                  minLength: 1
+                  description: The artifact content in Markdown, or HTML source for
+                    embedded_html artifacts.
+                commit_oid:
+                  type: string
+                  minLength: 40
+                  maxLength: 64
+                  pattern: "^([0-9a-f]{40}(?:[0-9a-f]{24})?)$"
+                  description: An optional commit association for the written version.
+              required:
+              - body
+            examples:
+              default:
+                value:
+                  body: |-
+                    ## Results
+
+                    All tests passed.
+                  commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+              embedded_html:
+                summary: Create an HTML artifact
+                value:
+                  type: embedded_html
+                  body: <!doctype html><html lang="en"><head><title>Results</title></head><body><h1>All
+                    tests passed</h1></body></html>
+      responses:
+        '200':
+          description: The updated artifact.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/pull-request-artifact"
+              examples:
+                default:
+                  value:
+                    id: 42
+                    number: 7
+                    type: generic
+                    name: test-results
+                    body: |-
+                      ## Results
+
+                      All tests passed.
+                    commit_oid:
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: monalisa
+                      id: 1
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-02T12:00:00Z'
+                embedded_html:
+                  summary: An updated HTML artifact
+                  value:
+                    id: 43
+                    number: 8
+                    type: embedded_html
+                    name: html-report
+                    body: <!doctype html><html lang="en"><head><title>Results</title></head><body><h1>All
+                      tests passed</h1></body></html>
+                    commit_oid:
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: monalisa
+                      id: 1
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-02T12:00:00Z'
+        '201':
+          description: The created artifact.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/pull-request-artifact"
+              examples:
+                default:
+                  value:
+                    id: 42
+                    number: 7
+                    type: generic
+                    name: test-results
+                    body: |-
+                      ## Results
+
+                      All tests passed.
+                    commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: monalisa
+                      id: 1
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-01T12:00:00Z'
+                embedded_html:
+                  summary: A created HTML artifact
+                  value:
+                    id: 43
+                    number: 8
+                    type: embedded_html
+                    name: html-report
+                    body: <!doctype html><html lang="en"><head><title>Results</title></head><body><h1>All
+                      tests passed</h1></body></html>
+                    commit_oid:
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: monalisa
+                      id: 1
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-01T12:00:00Z'
+        '400':
+          "$ref": "#/components/responses/bad_request"
+        '404':
+          "$ref": "#/components/responses/not_found"
+        '409':
+          "$ref": "#/components/responses/conflict"
+        '422':
+          "$ref": "#/components/responses/validation_failed_simple"
+        '429':
+          description: Artifact writes are temporarily throttled. Retry after the
+            indicated delay.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying the write.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/basic-error"
+        '500':
+          "$ref": "#/components/responses/internal_error"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: pulls
+        subcategory: artifacts
+    patch:
+      summary: Update a pull request artifact
+      description: |-
+        > [!NOTE]
+        > This endpoint is in public preview and is subject to change.
+
+        Updates the content or commit association of any artifact on a pull request by its number, or of the
+        authenticated caller's own artifact by its exact name. Each update adds a new version.
+        The caller must have write access. The artifact's name and type cannot be changed.
+
+        When updating by name, returns `404` if no artifact matches both the name and creator, or `409` without
+        updating anything if multiple artifacts match.
+      tags:
+      - pulls
+      operationId: pulls/update-pull-request-artifact
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/pulls/artifacts#update-a-pull-request-artifact
+      parameters:
+      - "$ref": "#/components/parameters/owner"
+      - "$ref": "#/components/parameters/repo"
+      - "$ref": "#/components/parameters/pull-number"
+      - "$ref": "#/components/parameters/pull-request-artifact"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              anyOf:
+              - required:
+                - body
+              - required:
+                - commit_oid
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  description: The new artifact content in Markdown, or HTML source
+                    for embedded_html artifacts.
+                commit_oid:
+                  type: string
+                  minLength: 40
+                  maxLength: 64
+                  pattern: "^([0-9a-f]{40}(?:[0-9a-f]{24})?)$"
+                  description: |-
+                    A commit association for the new version. When omitted, the new version keeps the
+                    previous version's commit association.
+            examples:
+              default:
+                value:
+                  body: |-
+                    ## Results
+
+                    All tests passed.
+                  commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+      responses:
+        '200':
+          description: The updated artifact.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/pull-request-artifact"
+              examples:
+                default:
+                  value:
+                    id: 42
+                    number: 7
+                    type: generic
+                    name: test-results
+                    body: |-
+                      ## Results
+
+                      All tests passed.
+                    commit_oid: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+                    creator:
+                      login: monalisa
+                      id: 1
+                    updated_by_actor:
+                      login: octocat
+                      id: 2
+                    created_at: '2026-10-01T12:00:00Z'
+                    updated_at: '2026-10-02T12:00:00Z'
+        '400':
+          "$ref": "#/components/responses/bad_request"
+        '404':
+          "$ref": "#/components/responses/not_found"
+        '409':
+          "$ref": "#/components/responses/conflict"
+        '422':
+          "$ref": "#/components/responses/validation_failed_simple"
+        '429':
+          description: Artifact writes are temporarily throttled. Retry after the
+            indicated delay.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying the write.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/basic-error"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: pulls
+        subcategory: artifacts
+    delete:
+      summary: Delete a pull request artifact
+      description: |-
+        > [!NOTE]
+        > This endpoint is in public preview and is subject to change.
+
+        Deletes any artifact on a pull request by its number, or the authenticated caller's own artifact by its exact name.
+        The caller must have write access.
+        When deleting by name, returns `404` if no artifact matches both the name and
+        creator, or `409` without deleting anything if multiple artifacts match.
+      tags:
+      - pulls
+      operationId: pulls/delete-pull-request-artifact
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/rest/pulls/artifacts#delete-a-pull-request-artifact
+      parameters:
+      - "$ref": "#/components/parameters/owner"
+      - "$ref": "#/components/parameters/repo"
+      - "$ref": "#/components/parameters/pull-number"
+      - "$ref": "#/components/parameters/pull-request-artifact"
+      responses:
+        '204':
+          "$ref": "#/components/responses/no_content"
+        '404':
+          "$ref": "#/components/responses/not_found"
+        '409':
+          "$ref": "#/components/responses/conflict"
+        '422':
+          "$ref": "#/components/responses/validation_failed_simple"
+        '429':
+          description: Artifact writes are temporarily throttled. Retry after the
+            indicated delay.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying the write.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/basic-error"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
+      x-github:
+        githubCloudOnly: false
+        enabledForGitHubApps: true
+        category: pulls
+        subcategory: artifacts
   "/repos/{owner}/{repo}/pulls/{pull_number}/codespaces":
     post:
       summary: Create a codespace from a pull request
@@ -119346,8 +119958,9 @@ components:
           - user
         budget_entity_name:
           type: string
-          description: The name of the entity for the budget (enterprise does not
-            require a name).
+          description: For organization scope, the organization login; for repository
+            scope, the owner/repository name; and for cost_center and multi_user_cost_center
+            scopes, the cost center UUID. Enterprise scope does not include a name.
           example: octocat/hello-world
         user:
           type: string
@@ -119358,6 +119971,18 @@ components:
           type: number
           description: The amount consumed for a user-scoped budget, or for a multi-user
             budget when filtering by user.
+        budget_thresholds:
+          type: object
+          description: The number of users who reached each consumption threshold,
+            keyed by threshold percentage.
+          additionalProperties:
+            type: object
+            properties:
+              userCount:
+                type: integer
+                description: The number of users who reached this consumption threshold.
+            required:
+            - userCount
         budget_product_sku:
           type: string
           description: A single product or sku to apply the budget to.
@@ -119549,7 +120174,9 @@ components:
           - user
         budget_entity_name:
           type: string
-          description: The name of the entity to apply the budget to
+          description: For organization scope, the organization login; for repository
+            scope, the owner/repository name; and for cost_center and multi_user_cost_center
+            scopes, the cost center UUID.
           example: octocat/hello-world
         user:
           type: string
@@ -119601,6 +120228,18 @@ components:
           description: The current usage amount counted toward the budget. How usage
             is calculated may vary by budget type.
           example: 12.5
+        budget_thresholds:
+          type: object
+          description: The logins of users who reached each consumption threshold,
+            keyed by threshold percentage.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        has_next_page:
+          type: boolean
+          description: Whether additional user states are available for the budget
+            thresholds.
       required:
       - id
       - budget_amount
@@ -128139,9 +128778,10 @@ components:
           - code_scanning_tools
     repository-rule-code-quality:
       title: code_quality
-      description: Choose which severity levels of code quality results should block
-        pull request merges. When configured, a code quality analysis must be done
-        on the pull request before the changes can be merged.
+      description: Choose which severity levels of code quality findings block pull
+        request merges. When Code Quality is enabled, merges wait for analysis to
+        finish, and findings at or above the selected severity must be fixed or dismissed.
+        If Code Quality isn't enabled on the repository, this rule has no effect.
       type: object
       required:
       - type
@@ -128155,8 +128795,9 @@ components:
           properties:
             severity:
               type: string
-              description: The lowest severity level at which code quality reviews
-                need to be resolved before commits can be merged.
+              description: The lowest severity of code quality findings that must
+                be fixed or dismissed before merging. "All" also includes findings
+                without a severity.
               enum:
               - errors
               - warnings
@@ -128166,10 +128807,12 @@ components:
           - severity
     repository-rule-code-coverage:
       title: code_coverage
-      description: Enforce minimum line coverage thresholds on pull requests. This
-        rule evaluates uploaded coverage data but does not wait for coverage uploads.
-        To ensure coverage is evaluated before merging, make each status check associated
-        with a coverage upload a required status check.
+      description: 'Block pull request merges when line coverage is below a minimum
+        or drops more than an allowed amount compared to the default branch. This
+        rule doesn''t wait for coverage uploads: if no coverage data exists for the
+        latest commit, the merge isn''t blocked. To make sure coverage is evaluated,
+        make the status checks that upload coverage required. Changes must be merged
+        through a pull request.'
       type: object
       required:
       - type
@@ -141824,6 +142467,134 @@ components:
       - maintainer_can_modify
       - merged_by
       - review_comments
+    pull-request-artifact:
+      type: object
+      required:
+      - id
+      - number
+      - type
+      - name
+      - body
+      - commit_oid
+      - creator
+      - updated_by_actor
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: The globally unique identifier of the artifact.
+        number:
+          type: integer
+          description: The artifact number within the pull request.
+        name:
+          type: string
+          description: The immutable artifact name.
+          example: test-results
+        type:
+          type: string
+          description: The artifact type. HTML artifacts use embedded_html; Markdown
+            artifacts use generic.
+          example: generic
+        body:
+          type: string
+          description: The artifact content.
+          example: |-
+            ## Results
+
+            All tests passed.
+        creator:
+          type: object
+          description: The user or integration that created the artifact.
+          required:
+          - login
+          - id
+          properties:
+            login:
+              type: string
+            id:
+              type: integer
+              format: int64
+        updated_by_actor:
+          type: object
+          nullable: true
+          description: The user or integration that wrote the returned version of
+            the artifact.
+          required:
+          - login
+          - id
+          properties:
+            login:
+              type: string
+            id:
+              type: integer
+              format: int64
+        commit_oid:
+          type: string
+          nullable: true
+          description: The commit object ID associated with the returned version,
+            or null if the version has no commit association.
+          example: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The time the artifact was created.
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The time the artifact was last updated.
+    pull-request-artifact-version:
+      type: object
+      required:
+      - version
+      - name
+      - body
+      - commit_oid
+      - actor
+      - created_at
+      properties:
+        version:
+          type: integer
+          description: The sequential version number.
+          example: 2
+        name:
+          type: string
+          description: The artifact name at this version.
+          example: test-results
+        body:
+          type: string
+          description: The artifact content at this version.
+          example: |-
+            ## Results
+
+            All tests passed.
+        commit_oid:
+          type: string
+          nullable: true
+          description: The commit object ID associated with this version, or null
+            if the version has no commit association.
+          example: 6dcb09b5b57875f334f61aebed695e2e4193db5e
+        actor:
+          type: object
+          nullable: true
+          description: The user or integration that wrote this version.
+          required:
+          - login
+          - id
+          properties:
+            login:
+              type: string
+            id:
+              type: integer
+              format: int64
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The time this version was created.
     copilot-code-review-request:
       title: Copilot Code Review Request
       description: A request for Copilot to review a pull request.
@@ -289973,6 +290744,23 @@ components:
       required: true
       schema:
         type: integer
+    pull-request-artifact:
+      name: identifier
+      description: |-
+        The artifact number or name within the pull request. A value made up only of ASCII digits
+        is an artifact number, and any other value is an artifact name. Each operation describes
+        which forms it accepts.
+
+        Names must start with a letter or number, end with a letter, number, or combining mark,
+        and contain only letters, numbers, combining marks, spaces, periods, hyphens, and underscores.
+        Names can be at most 231 characters long.
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 231
+        pattern: "(?<![\\s\\S])[\\p{L}\\p{N}]\\p{M}*(?:[ ._-]*[\\p{L}\\p{N}]\\p{M}*)*(?![\\s\\S])"
     review-id:
       name: review_id
       description: The unique identifier of the review.
@@ -290408,15 +291196,15 @@ components:
         application/json:
           schema:
             "$ref": "#/components/schemas/basic-error"
-    code_scanning_forbidden_read:
-      description: Response if GitHub Advanced Security is not enabled for this repository
+    code_scanning_forbidden_write:
+      description: Response if the repository is archived or if GitHub Advanced Security
+        is not enabled for this repository
       content:
         application/json:
           schema:
             "$ref": "#/components/schemas/basic-error"
-    code_scanning_forbidden_write:
-      description: Response if the repository is archived or if GitHub Advanced Security
-        is not enabled for this repository
+    code_scanning_forbidden_read:
+      description: Response if GitHub Advanced Security is not enabled for this repository
       content:
         application/json:
           schema:
