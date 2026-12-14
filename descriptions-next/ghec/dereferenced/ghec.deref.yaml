@@ -54943,6 +54943,119 @@ paths:
         enabledForGitHubApps: false
         category: secret-scanning
         subcategory: secret-scanning
+  "/enterprises/{enterprise}/server-licenses/download":
+    get:
+      summary: Download an enterprise server license
+      description: |-
+        Downloads the file for the enterprise's newest GitHub Enterprise Server license
+        record, regardless of license status. Requires metered licensing eligibility and
+        a nonsuspended enterprise. Geographic restrictions return `451`. Does not generate,
+        renew, or fall back to older licenses.
+
+        Personal access tokens (classic) require `manage_billing:enterprise` or
+        `admin:enterprise`. The user must be an enterprise owner, billing manager, or
+        have enterprise billing-read or billing-write permission.
+
+        GitHub App installation and user access tokens require enterprise billing-read
+        permission on the target enterprise; user tokens also require the user's access
+        above. OAuth app tokens and fine-grained personal access tokens are unsupported.
+
+        For installation tokens only, the request IP must resolve to a permitted country;
+        an unknown country returns `500 Server Error`.
+
+        Successful responses contain a binary attachment named
+        `github-enterprise-{reference}.ghl`. Downloads and JSON errors, including authentication,
+        API-version, and rate-limit errors handled by this endpoint, use
+        `Cache-Control: private, no-store`, without ETag or Last-Modified headers.
+        Successful conditional requests return the complete file with `200`, not `304`.
+        JSONP callbacks are ignored, including when authentication fails.
+      operationId: enterprise-admin/download-server-license
+      tags:
+      - enterprise-admin
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/enterprise-cloud@latest/rest/enterprise-admin/licensing#download-an-enterprise-server-license
+      parameters:
+      - *36
+      responses:
+        '200':
+          description: The existing license file.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename="github-enterprise-abc123.ghl"
+            Cache-Control:
+              schema:
+                type: string
+              example: private, no-store
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+              examples:
+                default:
+                  summary: Unchanged license file bytes
+                  value: "<binary license file contents>"
+        '401': *23
+        '403':
+          description: The caller lacks permission to download the license.
+          content:
+            application/json:
+              schema: *3
+              examples:
+                permission:
+                  value:
+                    message: You do not have permission to access server licenses
+                      for this enterprise.
+                    documentation_url: https://docs.github.com/enterprise-cloud@latest/rest/enterprise-admin/licensing#download-an-enterprise-server-license
+                    status: '403'
+        '404':
+          description: The enterprise is unavailable or ineligible, or no license
+            record or file is available.
+          content:
+            application/json:
+              schema: *3
+              examples:
+                default:
+                  value:
+                    message: Not Found
+                    documentation_url: https://docs.github.com/enterprise-cloud@latest/rest/enterprise-admin/licensing#download-an-enterprise-server-license
+                    status: '404'
+        '451':
+          description: A geographic trade restriction prevents the download.
+          content:
+            application/json:
+              schema: *3
+              examples:
+                default:
+                  value:
+                    message: 'Due to U.S. trade controls law restrictions, we are
+                      unable to provide this access to this API. Please read about
+                      GitHub and Trade Controls at https://docs.github.com/en/github/site-policy/github-and-trade-controls
+                      for more information.
+
+                      '
+                    documentation_url: https://docs.github.com/enterprise-cloud@latest/rest/enterprise-admin/licensing#download-an-enterprise-server-license
+                    status: '451'
+        '500':
+          description: The stored reference is blank, the license file could not be
+            retrieved, or an installation-token request's country could not be determined.
+          content:
+            application/json:
+              schema: *3
+              examples:
+                default:
+                  value:
+                    message: Server Error
+                    documentation_url: https://docs.github.com/enterprise-cloud@latest/rest/enterprise-admin/licensing#download-an-enterprise-server-license
+                    status: '500'
+      x-github:
+        githubCloudOnly: true
+        enabledForGitHubApps: true
+        category: enterprise-admin
+        subcategory: licensing
   "/enterprises/{enterprise}/settings/billing/advanced-security":
     get:
       summary: Get GitHub Advanced Security active committers for an enterprise
@@ -156724,6 +156837,8 @@ paths:
       description: |-
         Lists the latest default incremental and backfill scans by type for a repository.
 
+        Each custom pattern backfill appears as a single entry in `custom_pattern_backfill_scans` with `type` set to `mixed`. Its status covers all scanned content types.
+
         > [!NOTE]
         > This endpoint requires [GitHub Advanced Security](https://docs.github.com/enterprise-cloud@latest/get-started/learning-about-github/about-github-advanced-security).
 
@@ -156758,7 +156873,8 @@ paths:
                       properties:
                         type:
                           type: string
-                          description: The type of scan
+                          description: 'The type of content scanned: `git`, `issues`,
+                            `pull-requests`, `discussions`, `wiki`, or `mixed`.'
                         status:
                           type: string
                           description: |-
@@ -156812,37 +156928,38 @@ paths:
                     incremental_scans:
                     - type: git
                       status: completed
+                      started_at: '2024-10-07T02:46:00Z'
                       completed_at: '2024-10-07T02:47:00Z'
                     backfill_scans:
                     - type: git
                       status: completed
                       started_at: '2024-10-07T02:47:00Z'
                       completed_at: '2024-10-07T02:50:00Z'
-                    - type: issue
+                    - type: issues
                       status: completed
                       started_at: '2024-10-07T02:47:00Z'
                       completed_at: '2024-10-07T02:49:00Z'
-                    - type: discussion
+                    - type: discussions
                       status: completed
                       started_at: '2024-10-07T02:47:00Z'
                       completed_at: '2024-10-07T02:48:00Z'
                     pattern_update_scans:
-                    - type: discussion
-                      status: in_progress
+                    - type: discussions
+                      status: running
                       started_at: '2024-10-07T02:47:00Z'
-                      completed_at: '2024-10-07T02:51:00Z'
+                      completed_at:
                     custom_pattern_backfill_scans:
-                    - type: git
+                    - type: mixed
                       status: completed
                       started_at: '2024-10-07T02:47:00Z'
                       completed_at: '2024-10-07T02:55:00Z'
-                      pattern_slug: my-custom-pattern
+                      pattern_name: My enterprise pattern
                       pattern_scope: enterprise
-                    - type: git
+                    - type: mixed
                       status: completed
                       started_at: '2024-10-07T02:47:00Z'
                       completed_at: '2024-10-07T02:55:00Z'
-                      pattern_slug: my-custom-pattern
+                      pattern_name: My organization pattern
                       pattern_scope: organization
                     generic_secrets_backfill_scans:
                     - type: git
