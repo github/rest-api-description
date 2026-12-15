@@ -68363,7 +68363,7 @@
     "/enterprises/{enterprise}/bypass-requests/secret-scanning": {
       "get": {
         "summary": "List bypass requests for secret scanning for an enterprise",
-        "description": "List requests to bypass secret scanning push protection in an enterprise.\n\nDelegated bypass must be enabled on repositories in the enterprise and the user must be a bypass reviewer to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
+        "description": "Lists requests to bypass secret scanning push protection in an enterprise.\n\nThe authenticated user must be an enterprise owner or an enterprise security manager to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -68416,7 +68416,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -68432,7 +68432,7 @@
           },
           {
             "name": "request_status",
-            "description": "The status of the bypass request to filter on. When specified, only requests with this status will be returned.",
+            "description": "Filter secret scanning bypass requests by status. Use `open` for pending requests that have not expired.",
             "in": "query",
             "required": false,
             "schema": {
@@ -68442,7 +68442,6 @@
                 "cancelled",
                 "approved",
                 "expired",
-                "deleted",
                 "denied",
                 "open",
                 "all"
@@ -68542,38 +68541,42 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the push rules that are being requested to be bypassed.",
+                        "description": "The secrets detected by push protection and where they were found.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
-                            "bypass_reason": {
-                              "type": "string",
-                              "enum": [
-                                "used_in_tests",
-                                "false_positive",
-                                "fix_later"
-                              ],
-                              "description": "The reason the bypass was requested."
-                            },
-                            "path": {
-                              "type": "string",
-                              "description": "The path in the repo where the secret was located during the request."
-                            },
-                            "branch": {
-                              "type": "string",
-                              "description": "The branch in the repo where the secret was located during the request."
+                            "locations": {
+                              "type": "array",
+                              "description": "The locations where push protection detected the secret.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "type": "string",
+                                    "description": "The full Git ref for the branch."
+                                  },
+                                  "commit": {
+                                    "type": "string",
+                                    "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                  }
+                                }
+                              }
                             }
                           }
                         }
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                        "example": "827efc6d56897b048c772eb4087f854f46256132"
+                        "description": "The identifier of the push protection bypass placeholder.",
+                        "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                       },
                       "status": {
                         "type": "string",
@@ -68649,14 +68652,15 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the bypass request by its request number.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                       },
                       "html_url": {
                         "type": "string",
                         "description": "The URL to view the bypass request in a browser.",
                         "format": "uri",
-                        "example": "https://github.com/octo-org/smile/exemptions/1"
+                        "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       }
                     }
                   }
@@ -68683,13 +68687,17 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "used_in_tests",
-                            "path": "/tests/README.md:16:0",
-                            "branch": "refs/heads/main"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/main",
+                                "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                                "path": "tests/README.md:16:5"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -68705,8 +68713,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       },
                       {
                         "id": 12,
@@ -68727,20 +68735,24 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "fix_later",
-                            "path": "README.md:17:0",
-                            "branch": "refs/heads/my-branch"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/my-branch",
+                                "commit": "Pending (from file editor)",
+                                "path": "README.md:17:0"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46255555",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3dj",
                         "status": "denied",
                         "requester_comment": "Token is already revoked, I'll remove it later",
                         "expires_at": "2024-07-08T07:43:03Z",
                         "created_at": "2024-07-01T07:43:03Z",
                         "responses": [
                           {
-                            "id": 42,
+                            "id": 41,
                             "reviewer": {
                               "actor_id": 4,
                               "actor_name": "octocat"
@@ -68749,8 +68761,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/2",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/2"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/24",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/24"
                       }
                     ]
                   }
@@ -88182,7 +88194,7 @@
           },
           {
             "name": "reviewer",
-            "description": "Filter bypass requests by the handle of the GitHub user who reviewed the bypass request.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who reviewed the dismissal request.",
             "in": "query",
             "required": false,
             "schema": {
@@ -88191,7 +88203,7 @@
           },
           {
             "name": "requester",
-            "description": "Filter bypass requests by the handle of the GitHub user who requested the bypass.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who requested the dismissal.",
             "in": "query",
             "required": false,
             "schema": {
@@ -88200,7 +88212,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -88330,13 +88342,13 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the secret alert that is being requested to be dismissed.",
+                        "description": "The secret scanning alert and the reason for requesting dismissal.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
                             "alert_number": {
                               "type": "string",
@@ -88346,10 +88358,10 @@
                               "type": "string",
                               "description": "The reason the user provided for requesting the dismissal.",
                               "enum": [
-                                "fixed_later",
                                 "false_positive",
-                                "tests",
-                                "revoked"
+                                "revoked",
+                                "used_in_tests",
+                                "wont_fix"
                               ]
                             }
                           }
@@ -88357,8 +88369,8 @@
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The number of the secret scanning alert that was detected.",
-                        "example": 1234
+                        "description": "The number of the secret scanning alert, as a string.",
+                        "example": "17"
                       },
                       "status": {
                         "type": "string",
@@ -88433,12 +88445,13 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the latest dismissal request for the alert.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                       },
                       "html_url": {
                         "type": "string",
-                        "description": "The URL to view the dismissal request in a browser.",
+                        "description": "The URL to view the secret scanning alert in a browser.",
                         "format": "uri",
                         "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       }
@@ -88467,12 +88480,12 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 17,
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "17",
                             "reason": "false_positive"
                           }
                         ],
-                        "resource_identifier": 17,
+                        "resource_identifier": "17",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -88488,7 +88501,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       },
                       {
@@ -88510,12 +88523,13 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 19
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "19",
+                            "reason": "used_in_tests"
                           }
                         ],
-                        "resource_identifier": 19,
-                        "status": "denied",
+                        "resource_identifier": "19",
+                        "status": "approved",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
                         "created_at": "2024-07-01T08:43:03Z",
@@ -88530,7 +88544,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/22",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/19",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/19"
                       }
                     ]
@@ -211033,7 +211047,7 @@
     "/orgs/{org}/bypass-requests/secret-scanning": {
       "get": {
         "summary": "List bypass requests for secret scanning for an org",
-        "description": "List requests to bypass secret scanning push protection in an org.\n\nDelegated bypass must be enabled on repositories in the org and the user must be a bypass reviewer to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
+        "description": "Lists requests to bypass secret scanning push protection in an organization.\n\nThe authenticated user must have the \"Review and manage secret scanning bypass requests\" permission for the organization.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -211086,7 +211100,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -211102,7 +211116,7 @@
           },
           {
             "name": "request_status",
-            "description": "The status of the bypass request to filter on. When specified, only requests with this status will be returned.",
+            "description": "Filter secret scanning bypass requests by status. Use `open` for pending requests that have not expired.",
             "in": "query",
             "required": false,
             "schema": {
@@ -211112,7 +211126,6 @@
                 "cancelled",
                 "approved",
                 "expired",
-                "deleted",
                 "denied",
                 "open",
                 "all"
@@ -211212,38 +211225,42 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the push rules that are being requested to be bypassed.",
+                        "description": "The secrets detected by push protection and where they were found.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
-                            "bypass_reason": {
-                              "type": "string",
-                              "enum": [
-                                "used_in_tests",
-                                "false_positive",
-                                "fix_later"
-                              ],
-                              "description": "The reason the bypass was requested."
-                            },
-                            "path": {
-                              "type": "string",
-                              "description": "The path in the repo where the secret was located during the request."
-                            },
-                            "branch": {
-                              "type": "string",
-                              "description": "The branch in the repo where the secret was located during the request."
+                            "locations": {
+                              "type": "array",
+                              "description": "The locations where push protection detected the secret.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "type": "string",
+                                    "description": "The full Git ref for the branch."
+                                  },
+                                  "commit": {
+                                    "type": "string",
+                                    "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                  }
+                                }
+                              }
                             }
                           }
                         }
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                        "example": "827efc6d56897b048c772eb4087f854f46256132"
+                        "description": "The identifier of the push protection bypass placeholder.",
+                        "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                       },
                       "status": {
                         "type": "string",
@@ -211319,14 +211336,15 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the bypass request by its request number.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                       },
                       "html_url": {
                         "type": "string",
                         "description": "The URL to view the bypass request in a browser.",
                         "format": "uri",
-                        "example": "https://github.com/octo-org/smile/exemptions/1"
+                        "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       }
                     }
                   }
@@ -211353,13 +211371,17 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "used_in_tests",
-                            "path": "/tests/README.md:16:0",
-                            "branch": "refs/heads/main"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/main",
+                                "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                                "path": "tests/README.md:16:5"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -211375,8 +211397,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       },
                       {
                         "id": 12,
@@ -211397,20 +211419,24 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "fix_later",
-                            "path": "README.md:17:0",
-                            "branch": "refs/heads/my-branch"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/my-branch",
+                                "commit": "Pending (from file editor)",
+                                "path": "README.md:17:0"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46255555",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3dj",
                         "status": "denied",
                         "requester_comment": "Token is already revoked, I'll remove it later",
                         "expires_at": "2024-07-08T07:43:03Z",
                         "created_at": "2024-07-01T07:43:03Z",
                         "responses": [
                           {
-                            "id": 42,
+                            "id": 41,
                             "reviewer": {
                               "actor_id": 4,
                               "actor_name": "octocat"
@@ -211419,8 +211445,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/2",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/2"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/24",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/24"
                       }
                     ]
                   }
@@ -249277,7 +249303,7 @@
           },
           {
             "name": "reviewer",
-            "description": "Filter bypass requests by the handle of the GitHub user who reviewed the bypass request.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who reviewed the dismissal request.",
             "in": "query",
             "required": false,
             "schema": {
@@ -249286,7 +249312,7 @@
           },
           {
             "name": "requester",
-            "description": "Filter bypass requests by the handle of the GitHub user who requested the bypass.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who requested the dismissal.",
             "in": "query",
             "required": false,
             "schema": {
@@ -249295,7 +249321,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -249425,13 +249451,13 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the secret alert that is being requested to be dismissed.",
+                        "description": "The secret scanning alert and the reason for requesting dismissal.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
                             "alert_number": {
                               "type": "string",
@@ -249441,10 +249467,10 @@
                               "type": "string",
                               "description": "The reason the user provided for requesting the dismissal.",
                               "enum": [
-                                "fixed_later",
                                 "false_positive",
-                                "tests",
-                                "revoked"
+                                "revoked",
+                                "used_in_tests",
+                                "wont_fix"
                               ]
                             }
                           }
@@ -249452,8 +249478,8 @@
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The number of the secret scanning alert that was detected.",
-                        "example": 1234
+                        "description": "The number of the secret scanning alert, as a string.",
+                        "example": "17"
                       },
                       "status": {
                         "type": "string",
@@ -249528,12 +249554,13 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the latest dismissal request for the alert.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                       },
                       "html_url": {
                         "type": "string",
-                        "description": "The URL to view the dismissal request in a browser.",
+                        "description": "The URL to view the secret scanning alert in a browser.",
                         "format": "uri",
                         "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       }
@@ -249562,12 +249589,12 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 17,
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "17",
                             "reason": "false_positive"
                           }
                         ],
-                        "resource_identifier": 17,
+                        "resource_identifier": "17",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -249583,7 +249610,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       },
                       {
@@ -249605,12 +249632,13 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 19
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "19",
+                            "reason": "used_in_tests"
                           }
                         ],
-                        "resource_identifier": 19,
-                        "status": "denied",
+                        "resource_identifier": "19",
+                        "status": "approved",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
                         "created_at": "2024-07-01T08:43:03Z",
@@ -249625,7 +249653,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/22",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/19",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/19"
                       }
                     ]
@@ -430595,7 +430623,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -430611,7 +430639,7 @@
           },
           {
             "name": "request_status",
-            "description": "The status of the bypass request to filter on. When specified, only requests with this status will be returned.",
+            "description": "Filter secret scanning bypass requests by status. Use `open` for pending requests that have not expired.",
             "in": "query",
             "required": false,
             "schema": {
@@ -430621,7 +430649,6 @@
                 "cancelled",
                 "approved",
                 "expired",
-                "deleted",
                 "denied",
                 "open",
                 "all"
@@ -430721,38 +430748,42 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the push rules that are being requested to be bypassed.",
+                        "description": "The secrets detected by push protection and where they were found.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
-                            "bypass_reason": {
-                              "type": "string",
-                              "enum": [
-                                "used_in_tests",
-                                "false_positive",
-                                "fix_later"
-                              ],
-                              "description": "The reason the bypass was requested."
-                            },
-                            "path": {
-                              "type": "string",
-                              "description": "The path in the repo where the secret was located during the request."
-                            },
-                            "branch": {
-                              "type": "string",
-                              "description": "The branch in the repo where the secret was located during the request."
+                            "locations": {
+                              "type": "array",
+                              "description": "The locations where push protection detected the secret.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "type": "string",
+                                    "description": "The full Git ref for the branch."
+                                  },
+                                  "commit": {
+                                    "type": "string",
+                                    "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                  }
+                                }
+                              }
                             }
                           }
                         }
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                        "example": "827efc6d56897b048c772eb4087f854f46256132"
+                        "description": "The identifier of the push protection bypass placeholder.",
+                        "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                       },
                       "status": {
                         "type": "string",
@@ -430828,14 +430859,15 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the bypass request by its request number.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                       },
                       "html_url": {
                         "type": "string",
                         "description": "The URL to view the bypass request in a browser.",
                         "format": "uri",
-                        "example": "https://github.com/octo-org/smile/exemptions/1"
+                        "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       }
                     }
                   }
@@ -430862,13 +430894,17 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "used_in_tests",
-                            "path": "/tests/README.md:16:0",
-                            "branch": "refs/heads/main"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/main",
+                                "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                                "path": "tests/README.md:16:5"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -430884,8 +430920,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       },
                       {
                         "id": 12,
@@ -430906,20 +430942,24 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "fix_later",
-                            "path": "README.md:17:0",
-                            "branch": "refs/heads/my-branch"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/my-branch",
+                                "commit": "Pending (from file editor)",
+                                "path": "README.md:17:0"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46255555",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3dj",
                         "status": "denied",
                         "requester_comment": "Token is already revoked, I'll remove it later",
                         "expires_at": "2024-07-08T07:43:03Z",
                         "created_at": "2024-07-01T07:43:03Z",
                         "responses": [
                           {
-                            "id": 42,
+                            "id": 41,
                             "reviewer": {
                               "actor_id": 4,
                               "actor_name": "octocat"
@@ -430928,8 +430968,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/2",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/2"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/24",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/24"
                       }
                     ]
                   }
@@ -431136,38 +431176,42 @@
                     "data": {
                       "nullable": true,
                       "type": "array",
-                      "description": "Data describing the push rules that are being requested to be bypassed.",
+                      "description": "The secrets detected by push protection and where they were found.",
                       "items": {
                         "type": "object",
                         "properties": {
                           "secret_type": {
                             "type": "string",
-                            "description": "The type of secret that secret scanning detected."
+                            "description": "The display name of the detected secret type."
                           },
-                          "bypass_reason": {
-                            "type": "string",
-                            "enum": [
-                              "used_in_tests",
-                              "false_positive",
-                              "fix_later"
-                            ],
-                            "description": "The reason the bypass was requested."
-                          },
-                          "path": {
-                            "type": "string",
-                            "description": "The path in the repo where the secret was located during the request."
-                          },
-                          "branch": {
-                            "type": "string",
-                            "description": "The branch in the repo where the secret was located during the request."
+                          "locations": {
+                            "type": "array",
+                            "description": "The locations where push protection detected the secret.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "branch": {
+                                  "type": "string",
+                                  "description": "The full Git ref for the branch."
+                                },
+                                "commit": {
+                                  "type": "string",
+                                  "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                }
+                              }
+                            }
                           }
                         }
                       }
                     },
                     "resource_identifier": {
                       "type": "string",
-                      "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                      "example": "827efc6d56897b048c772eb4087f854f46256132"
+                      "description": "The identifier of the push protection bypass placeholder.",
+                      "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                     },
                     "status": {
                       "type": "string",
@@ -431243,14 +431287,15 @@
                     },
                     "url": {
                       "type": "string",
+                      "description": "The API URL to get the bypass request by its request number.",
                       "format": "uri",
-                      "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                      "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                     },
                     "html_url": {
                       "type": "string",
                       "description": "The URL to view the bypass request in a browser.",
                       "format": "uri",
-                      "example": "https://github.com/octo-org/smile/exemptions/1"
+                      "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                     }
                   }
                 },
@@ -431275,13 +431320,17 @@
                       "request_type": "secret_scanning",
                       "data": [
                         {
-                          "secret_type": "adafruit_io_key",
-                          "bypass_reason": "used_in_tests",
-                          "path": "/tests/README.md:16:0",
-                          "branch": "refs/heads/main"
+                          "secret_type": "GitHub Personal Access Token",
+                          "locations": [
+                            {
+                              "branch": "refs/heads/main",
+                              "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                              "path": "tests/README.md:16:5"
+                            }
+                          ]
                         }
                       ],
-                      "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                      "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                       "status": "denied",
                       "requester_comment": "Test token used in the readme as an example",
                       "expires_at": "2024-07-08T08:43:03Z",
@@ -431297,8 +431346,8 @@
                           "created_at": "2024-07-02T08:43:04Z"
                         }
                       ],
-                      "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                      "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                      "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                      "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                     }
                   }
                 }
@@ -498278,6 +498327,1840 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/dependabot/updates": {
+      "post": {
+        "summary": "Trigger a Dependabot version update",
+        "description": "Starts a Dependabot version update for one `dependabot.yml` entry, identified by its package ecosystem, a directory it covers, and its target branch. The job checks every directory of the entry.\n\nIf the entry's latest version update job is unfinished or started in the last minute, that job is returned instead of starting a new one.\n\nEntries that belong to a multi-ecosystem group can't be updated on their own. Use \"[Trigger Dependabot version updates for a multi-ecosystem group](https://docs.github.com/enterprise-cloud@latest/rest/dependabot/updates#trigger-dependabot-version-updates-for-a-multi-ecosystem-group)\" instead.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.",
+        "tags": [
+          "dependabot"
+        ],
+        "operationId": "dependabot/trigger-version-update",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/enterprise-cloud@latest/rest/dependabot/updates#trigger-a-dependabot-version-update"
+        },
+        "parameters": [
+          {
+            "name": "owner",
+            "description": "The account owner of the repository. The name is not case sensitive.",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repo",
+            "description": "The name of the repository without the `.git` extension. The name is not case sensitive.",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "package_ecosystem": {
+                    "type": "string",
+                    "description": "The entry's `package-ecosystem` in `dependabot.yml`, for example `npm` or `github-actions`.",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "directory": {
+                    "type": "string",
+                    "description": "A directory the entry covers, through its `directory` or `directories`. Use `/` for the repository root.",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "target_branch": {
+                    "type": "string",
+                    "description": "The entry's `target-branch`. Defaults to the repository's default branch.",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "package_ecosystem",
+                  "directory"
+                ]
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "package_ecosystem": "npm",
+                    "directory": "/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A job that has finished was returned instead of starting a new one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot update job",
+                  "description": "A Dependabot version update job.",
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "integer",
+                      "description": "The ID of the job.",
+                      "example": 9001
+                    },
+                    "update_config_id": {
+                      "type": "integer",
+                      "description": "The ID of the `dependabot.yml` entry the job ran.",
+                      "example": 42
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "The status of the job.",
+                      "enum": [
+                        "queued",
+                        "in_progress",
+                        "completed",
+                        "completed_with_errors",
+                        "failed",
+                        "cancelled"
+                      ],
+                      "example": "completed"
+                    },
+                    "finished_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                      "example": "2026-10-30T16:02:11Z"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "description": "What started the job.",
+                      "enum": [
+                        "api",
+                        "schedule",
+                        "button",
+                        "config_change",
+                        "unknown"
+                      ],
+                      "example": "api"
+                    },
+                    "package_ecosystem": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                      "example": "npm"
+                    },
+                    "directories": {
+                      "type": "array",
+                      "description": "The directories the job checked.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "/"
+                      ]
+                    },
+                    "target_branch": {
+                      "type": "string",
+                      "description": "The branch the job checked.",
+                      "example": "main"
+                    },
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                      "example": null
+                    },
+                    "pull_requests": {
+                      "type": "array",
+                      "description": "Numbers of the pull requests the job published.",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "example": [
+                        412
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Errors the job reported.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "description": "The type of error.",
+                            "example": "dependency_file_not_found"
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "A description of the error.",
+                            "example": "No package.json in /"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "message"
+                        ]
+                      }
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The URL of the job's page on GitHub.",
+                      "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "update_config_id",
+                    "status",
+                    "finished_at",
+                    "trigger",
+                    "package_ecosystem",
+                    "directories",
+                    "target_branch",
+                    "multi_ecosystem_group",
+                    "pull_requests",
+                    "errors",
+                    "html_url"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "completed",
+                      "finished_at": "2026-10-30T16:02:11Z",
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new job was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot update job",
+                  "description": "A Dependabot version update job.",
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "integer",
+                      "description": "The ID of the job.",
+                      "example": 9001
+                    },
+                    "update_config_id": {
+                      "type": "integer",
+                      "description": "The ID of the `dependabot.yml` entry the job ran.",
+                      "example": 42
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "The status of the job.",
+                      "enum": [
+                        "queued",
+                        "in_progress",
+                        "completed",
+                        "completed_with_errors",
+                        "failed",
+                        "cancelled"
+                      ],
+                      "example": "completed"
+                    },
+                    "finished_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                      "example": "2026-10-30T16:02:11Z"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "description": "What started the job.",
+                      "enum": [
+                        "api",
+                        "schedule",
+                        "button",
+                        "config_change",
+                        "unknown"
+                      ],
+                      "example": "api"
+                    },
+                    "package_ecosystem": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                      "example": "npm"
+                    },
+                    "directories": {
+                      "type": "array",
+                      "description": "The directories the job checked.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "/"
+                      ]
+                    },
+                    "target_branch": {
+                      "type": "string",
+                      "description": "The branch the job checked.",
+                      "example": "main"
+                    },
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                      "example": null
+                    },
+                    "pull_requests": {
+                      "type": "array",
+                      "description": "Numbers of the pull requests the job published.",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "example": [
+                        412
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Errors the job reported.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "description": "The type of error.",
+                            "example": "dependency_file_not_found"
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "A description of the error.",
+                            "example": "No package.json in /"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "message"
+                        ]
+                      }
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The URL of the job's page on GitHub.",
+                      "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "update_config_id",
+                    "status",
+                    "finished_at",
+                    "trigger",
+                    "package_ecosystem",
+                    "directories",
+                    "target_branch",
+                    "multi_ecosystem_group",
+                    "pull_requests",
+                    "errors",
+                    "html_url"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "queued",
+                      "finished_at": null,
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "A job that's still queued or running was returned instead of starting a new one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot update job",
+                  "description": "A Dependabot version update job.",
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "integer",
+                      "description": "The ID of the job.",
+                      "example": 9001
+                    },
+                    "update_config_id": {
+                      "type": "integer",
+                      "description": "The ID of the `dependabot.yml` entry the job ran.",
+                      "example": 42
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "The status of the job.",
+                      "enum": [
+                        "queued",
+                        "in_progress",
+                        "completed",
+                        "completed_with_errors",
+                        "failed",
+                        "cancelled"
+                      ],
+                      "example": "completed"
+                    },
+                    "finished_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                      "example": "2026-10-30T16:02:11Z"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "description": "What started the job.",
+                      "enum": [
+                        "api",
+                        "schedule",
+                        "button",
+                        "config_change",
+                        "unknown"
+                      ],
+                      "example": "api"
+                    },
+                    "package_ecosystem": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                      "example": "npm"
+                    },
+                    "directories": {
+                      "type": "array",
+                      "description": "The directories the job checked.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "/"
+                      ]
+                    },
+                    "target_branch": {
+                      "type": "string",
+                      "description": "The branch the job checked.",
+                      "example": "main"
+                    },
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                      "example": null
+                    },
+                    "pull_requests": {
+                      "type": "array",
+                      "description": "Numbers of the pull requests the job published.",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "example": [
+                        412
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Errors the job reported.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "description": "The type of error.",
+                            "example": "dependency_file_not_found"
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "A description of the error.",
+                            "example": "No package.json in /"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "message"
+                        ]
+                      }
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The URL of the job's page on GitHub.",
+                      "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "update_config_id",
+                    "status",
+                    "finished_at",
+                    "trigger",
+                    "package_ecosystem",
+                    "directories",
+                    "target_branch",
+                    "multi_ecosystem_group",
+                    "pull_requests",
+                    "errors",
+                    "html_url"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "queued",
+                      "finished_at": null,
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, or the endpoint has been spammed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Validation Error Simple",
+                  "description": "Validation Error Simple",
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "documentation_url"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "previews": [],
+          "category": "dependabot",
+          "subcategory": "updates"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/dependabot/updates/multi-ecosystem-groups/{group_name}": {
+      "post": {
+        "summary": "Trigger Dependabot version updates for a multi-ecosystem group",
+        "description": "Starts Dependabot version updates for every member of a multi-ecosystem group in `dependabot.yml`, together, so the group's combined pull request is created or updated.\n\nIf the group's latest jobs are unfinished or started in the last minute, those jobs are returned instead of starting new ones.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.",
+        "tags": [
+          "dependabot"
+        ],
+        "operationId": "dependabot/trigger-multi-ecosystem-group-update",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/enterprise-cloud@latest/rest/dependabot/updates#trigger-dependabot-version-updates-for-a-multi-ecosystem-group"
+        },
+        "parameters": [
+          {
+            "name": "owner",
+            "description": "The account owner of the repository. The name is not case sensitive.",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repo",
+            "description": "The name of the repository without the `.git` extension. The name is not case sensitive.",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_name",
+            "in": "path",
+            "description": "The name of the multi-ecosystem group, as set under `multi-ecosystem-groups` in `dependabot.yml`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jobs that have all finished were returned instead of starting new ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot multi-ecosystem group update",
+                  "description": "The Dependabot version update jobs for a multi-ecosystem group, one per member.",
+                  "type": "object",
+                  "properties": {
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "description": "The name of the multi-ecosystem group.",
+                      "example": "frontend"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "description": "One job per member of the group.",
+                      "items": {
+                        "title": "Dependabot update job",
+                        "description": "A Dependabot version update job.",
+                        "type": "object",
+                        "properties": {
+                          "job_id": {
+                            "type": "integer",
+                            "description": "The ID of the job.",
+                            "example": 9001
+                          },
+                          "update_config_id": {
+                            "type": "integer",
+                            "description": "The ID of the `dependabot.yml` entry the job ran.",
+                            "example": 42
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "The status of the job.",
+                            "enum": [
+                              "queued",
+                              "in_progress",
+                              "completed",
+                              "completed_with_errors",
+                              "failed",
+                              "cancelled"
+                            ],
+                            "example": "completed"
+                          },
+                          "finished_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                            "example": "2026-10-30T16:02:11Z"
+                          },
+                          "trigger": {
+                            "type": "string",
+                            "description": "What started the job.",
+                            "enum": [
+                              "api",
+                              "schedule",
+                              "button",
+                              "config_change",
+                              "unknown"
+                            ],
+                            "example": "api"
+                          },
+                          "package_ecosystem": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                            "example": "npm"
+                          },
+                          "directories": {
+                            "type": "array",
+                            "description": "The directories the job checked.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "example": [
+                              "/"
+                            ]
+                          },
+                          "target_branch": {
+                            "type": "string",
+                            "description": "The branch the job checked.",
+                            "example": "main"
+                          },
+                          "multi_ecosystem_group": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                            "example": null
+                          },
+                          "pull_requests": {
+                            "type": "array",
+                            "description": "Numbers of the pull requests the job published.",
+                            "items": {
+                              "type": "integer"
+                            },
+                            "example": [
+                              412
+                            ]
+                          },
+                          "errors": {
+                            "type": "array",
+                            "description": "Errors the job reported.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "description": "The type of error.",
+                                  "example": "dependency_file_not_found"
+                                },
+                                "message": {
+                                  "type": "string",
+                                  "description": "A description of the error.",
+                                  "example": "No package.json in /"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "message"
+                              ]
+                            }
+                          },
+                          "html_url": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "The URL of the job's page on GitHub.",
+                            "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "update_config_id",
+                          "status",
+                          "finished_at",
+                          "trigger",
+                          "package_ecosystem",
+                          "directories",
+                          "target_branch",
+                          "multi_ecosystem_group",
+                          "pull_requests",
+                          "errors",
+                          "html_url"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "multi_ecosystem_group",
+                    "jobs"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "multi_ecosystem_group": "frontend",
+                      "jobs": [
+                        {
+                          "job_id": 9002,
+                          "update_config_id": 43,
+                          "status": "completed",
+                          "finished_at": "2026-10-30T16:02:11Z",
+                          "trigger": "api",
+                          "package_ecosystem": "npm",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+                        },
+                        {
+                          "job_id": 9003,
+                          "update_config_id": 44,
+                          "status": "completed",
+                          "finished_at": "2026-10-30T16:02:11Z",
+                          "trigger": "api",
+                          "package_ecosystem": "docker",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new job was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot multi-ecosystem group update",
+                  "description": "The Dependabot version update jobs for a multi-ecosystem group, one per member.",
+                  "type": "object",
+                  "properties": {
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "description": "The name of the multi-ecosystem group.",
+                      "example": "frontend"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "description": "One job per member of the group.",
+                      "items": {
+                        "title": "Dependabot update job",
+                        "description": "A Dependabot version update job.",
+                        "type": "object",
+                        "properties": {
+                          "job_id": {
+                            "type": "integer",
+                            "description": "The ID of the job.",
+                            "example": 9001
+                          },
+                          "update_config_id": {
+                            "type": "integer",
+                            "description": "The ID of the `dependabot.yml` entry the job ran.",
+                            "example": 42
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "The status of the job.",
+                            "enum": [
+                              "queued",
+                              "in_progress",
+                              "completed",
+                              "completed_with_errors",
+                              "failed",
+                              "cancelled"
+                            ],
+                            "example": "completed"
+                          },
+                          "finished_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                            "example": "2026-10-30T16:02:11Z"
+                          },
+                          "trigger": {
+                            "type": "string",
+                            "description": "What started the job.",
+                            "enum": [
+                              "api",
+                              "schedule",
+                              "button",
+                              "config_change",
+                              "unknown"
+                            ],
+                            "example": "api"
+                          },
+                          "package_ecosystem": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                            "example": "npm"
+                          },
+                          "directories": {
+                            "type": "array",
+                            "description": "The directories the job checked.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "example": [
+                              "/"
+                            ]
+                          },
+                          "target_branch": {
+                            "type": "string",
+                            "description": "The branch the job checked.",
+                            "example": "main"
+                          },
+                          "multi_ecosystem_group": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                            "example": null
+                          },
+                          "pull_requests": {
+                            "type": "array",
+                            "description": "Numbers of the pull requests the job published.",
+                            "items": {
+                              "type": "integer"
+                            },
+                            "example": [
+                              412
+                            ]
+                          },
+                          "errors": {
+                            "type": "array",
+                            "description": "Errors the job reported.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "description": "The type of error.",
+                                  "example": "dependency_file_not_found"
+                                },
+                                "message": {
+                                  "type": "string",
+                                  "description": "A description of the error.",
+                                  "example": "No package.json in /"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "message"
+                              ]
+                            }
+                          },
+                          "html_url": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "The URL of the job's page on GitHub.",
+                            "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "update_config_id",
+                          "status",
+                          "finished_at",
+                          "trigger",
+                          "package_ecosystem",
+                          "directories",
+                          "target_branch",
+                          "multi_ecosystem_group",
+                          "pull_requests",
+                          "errors",
+                          "html_url"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "multi_ecosystem_group",
+                    "jobs"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "multi_ecosystem_group": "frontend",
+                      "jobs": [
+                        {
+                          "job_id": 9002,
+                          "update_config_id": 43,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "npm",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+                        },
+                        {
+                          "job_id": 9003,
+                          "update_config_id": 44,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "docker",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Jobs that aren't all finished were returned instead of starting new ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot multi-ecosystem group update",
+                  "description": "The Dependabot version update jobs for a multi-ecosystem group, one per member.",
+                  "type": "object",
+                  "properties": {
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "description": "The name of the multi-ecosystem group.",
+                      "example": "frontend"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "description": "One job per member of the group.",
+                      "items": {
+                        "title": "Dependabot update job",
+                        "description": "A Dependabot version update job.",
+                        "type": "object",
+                        "properties": {
+                          "job_id": {
+                            "type": "integer",
+                            "description": "The ID of the job.",
+                            "example": 9001
+                          },
+                          "update_config_id": {
+                            "type": "integer",
+                            "description": "The ID of the `dependabot.yml` entry the job ran.",
+                            "example": 42
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "The status of the job.",
+                            "enum": [
+                              "queued",
+                              "in_progress",
+                              "completed",
+                              "completed_with_errors",
+                              "failed",
+                              "cancelled"
+                            ],
+                            "example": "completed"
+                          },
+                          "finished_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                            "example": "2026-10-30T16:02:11Z"
+                          },
+                          "trigger": {
+                            "type": "string",
+                            "description": "What started the job.",
+                            "enum": [
+                              "api",
+                              "schedule",
+                              "button",
+                              "config_change",
+                              "unknown"
+                            ],
+                            "example": "api"
+                          },
+                          "package_ecosystem": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                            "example": "npm"
+                          },
+                          "directories": {
+                            "type": "array",
+                            "description": "The directories the job checked.",
+                            "items": {
+                              "type": "string"
+                            },
+                            "example": [
+                              "/"
+                            ]
+                          },
+                          "target_branch": {
+                            "type": "string",
+                            "description": "The branch the job checked.",
+                            "example": "main"
+                          },
+                          "multi_ecosystem_group": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                            "example": null
+                          },
+                          "pull_requests": {
+                            "type": "array",
+                            "description": "Numbers of the pull requests the job published.",
+                            "items": {
+                              "type": "integer"
+                            },
+                            "example": [
+                              412
+                            ]
+                          },
+                          "errors": {
+                            "type": "array",
+                            "description": "Errors the job reported.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "description": "The type of error.",
+                                  "example": "dependency_file_not_found"
+                                },
+                                "message": {
+                                  "type": "string",
+                                  "description": "A description of the error.",
+                                  "example": "No package.json in /"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "message"
+                              ]
+                            }
+                          },
+                          "html_url": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "The URL of the job's page on GitHub.",
+                            "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                          }
+                        },
+                        "required": [
+                          "job_id",
+                          "update_config_id",
+                          "status",
+                          "finished_at",
+                          "trigger",
+                          "package_ecosystem",
+                          "directories",
+                          "target_branch",
+                          "multi_ecosystem_group",
+                          "pull_requests",
+                          "errors",
+                          "html_url"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "multi_ecosystem_group",
+                    "jobs"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "multi_ecosystem_group": "frontend",
+                      "jobs": [
+                        {
+                          "job_id": 9002,
+                          "update_config_id": 43,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "npm",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9002"
+                        },
+                        {
+                          "job_id": 9003,
+                          "update_config_id": 44,
+                          "status": "queued",
+                          "finished_at": null,
+                          "trigger": "api",
+                          "package_ecosystem": "docker",
+                          "directories": [
+                            "/web"
+                          ],
+                          "target_branch": "main",
+                          "multi_ecosystem_group": "frontend",
+                          "pull_requests": [],
+                          "errors": [],
+                          "html_url": "https://github.com/octo-org/octo-repo/network/updates/9003"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, or the endpoint has been spammed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Validation Error Simple",
+                  "description": "Validation Error Simple",
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "documentation_url"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "previews": [],
+          "category": "dependabot",
+          "subcategory": "updates"
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/dependabot/updates/{update_job_id}": {
+      "get": {
+        "summary": "Get a Dependabot version update job",
+        "description": "Gets the status of a Dependabot version update job, the pull requests it published, and what it ran against.\n\nRequires write access to the repository, the same as the job's page on GitHub.\n\nOAuth app tokens and personal access tokens (classic) need the `repo` scope to use this endpoint, or the `public_repo` scope for a public repository.",
+        "tags": [
+          "dependabot"
+        ],
+        "operationId": "dependabot/get-update-job",
+        "externalDocs": {
+          "description": "API method documentation",
+          "url": "https://docs.github.com/enterprise-cloud@latest/rest/dependabot/updates#get-a-dependabot-version-update-job"
+        },
+        "parameters": [
+          {
+            "name": "owner",
+            "description": "The account owner of the repository. The name is not case sensitive.",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repo",
+            "description": "The name of the repository without the `.git` extension. The name is not case sensitive.",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "update_job_id",
+            "in": "path",
+            "description": "The ID of the Dependabot version update job.\nYou can find this at the end of the URL for the job on GitHub, or in the `job_id` field of the job.",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Dependabot update job",
+                  "description": "A Dependabot version update job.",
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "integer",
+                      "description": "The ID of the job.",
+                      "example": 9001
+                    },
+                    "update_config_id": {
+                      "type": "integer",
+                      "description": "The ID of the `dependabot.yml` entry the job ran.",
+                      "example": 42
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "The status of the job.",
+                      "enum": [
+                        "queued",
+                        "in_progress",
+                        "completed",
+                        "completed_with_errors",
+                        "failed",
+                        "cancelled"
+                      ],
+                      "example": "completed"
+                    },
+                    "finished_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "The time the job finished, in ISO 8601 format: `YYYY-MM-DDTHH:MM:SSZ`.",
+                      "example": "2026-10-30T16:02:11Z"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "description": "What started the job.",
+                      "enum": [
+                        "api",
+                        "schedule",
+                        "button",
+                        "config_change",
+                        "unknown"
+                      ],
+                      "example": "api"
+                    },
+                    "package_ecosystem": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The `package-ecosystem` of the `dependabot.yml` entry, for example `npm` or `github-actions`.",
+                      "example": "npm"
+                    },
+                    "directories": {
+                      "type": "array",
+                      "description": "The directories the job checked.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "/"
+                      ]
+                    },
+                    "target_branch": {
+                      "type": "string",
+                      "description": "The branch the job checked.",
+                      "example": "main"
+                    },
+                    "multi_ecosystem_group": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The name of the multi-ecosystem group, if the job ran as part of a group run.",
+                      "example": null
+                    },
+                    "pull_requests": {
+                      "type": "array",
+                      "description": "Numbers of the pull requests the job published.",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "example": [
+                        412
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Errors the job reported.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "description": "The type of error.",
+                            "example": "dependency_file_not_found"
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "A description of the error.",
+                            "example": "No package.json in /"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "message"
+                        ]
+                      }
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The URL of the job's page on GitHub.",
+                      "example": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  },
+                  "required": [
+                    "job_id",
+                    "update_config_id",
+                    "status",
+                    "finished_at",
+                    "trigger",
+                    "package_ecosystem",
+                    "directories",
+                    "target_branch",
+                    "multi_ecosystem_group",
+                    "pull_requests",
+                    "errors",
+                    "html_url"
+                  ]
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "job_id": 9001,
+                      "update_config_id": 42,
+                      "status": "completed",
+                      "finished_at": "2026-10-30T16:02:11Z",
+                      "trigger": "api",
+                      "package_ecosystem": "npm",
+                      "directories": [
+                        "/"
+                      ],
+                      "target_branch": "main",
+                      "multi_ecosystem_group": null,
+                      "pull_requests": [
+                        412
+                      ],
+                      "errors": [],
+                      "html_url": "https://github.com/octo-org/octo-repo/network/updates/9001"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Basic Error",
+                  "description": "Basic Error",
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "documentation_url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "enabledForGitHubApps": true,
+          "previews": [],
+          "category": "dependabot",
+          "subcategory": "updates"
+        }
+      }
+    },
     "/repos/{owner}/{repo}/dependency-graph/compare/{basehead}": {
       "get": {
         "summary": "Get a diff of the dependencies between commits",
@@ -506832,7 +508715,7 @@
           },
           {
             "name": "reviewer",
-            "description": "Filter bypass requests by the handle of the GitHub user who reviewed the bypass request.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who reviewed the dismissal request.",
             "in": "query",
             "required": false,
             "schema": {
@@ -506841,7 +508724,7 @@
           },
           {
             "name": "requester",
-            "description": "Filter bypass requests by the handle of the GitHub user who requested the bypass.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who requested the dismissal.",
             "in": "query",
             "required": false,
             "schema": {
@@ -506850,7 +508733,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -506980,13 +508863,13 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the secret alert that is being requested to be dismissed.",
+                        "description": "The secret scanning alert and the reason for requesting dismissal.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
                             "alert_number": {
                               "type": "string",
@@ -506996,10 +508879,10 @@
                               "type": "string",
                               "description": "The reason the user provided for requesting the dismissal.",
                               "enum": [
-                                "fixed_later",
                                 "false_positive",
-                                "tests",
-                                "revoked"
+                                "revoked",
+                                "used_in_tests",
+                                "wont_fix"
                               ]
                             }
                           }
@@ -507007,8 +508890,8 @@
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The number of the secret scanning alert that was detected.",
-                        "example": 1234
+                        "description": "The number of the secret scanning alert, as a string.",
+                        "example": "17"
                       },
                       "status": {
                         "type": "string",
@@ -507083,12 +508966,13 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the latest dismissal request for the alert.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                       },
                       "html_url": {
                         "type": "string",
-                        "description": "The URL to view the dismissal request in a browser.",
+                        "description": "The URL to view the secret scanning alert in a browser.",
                         "format": "uri",
                         "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       }
@@ -507117,12 +509001,12 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 17,
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "17",
                             "reason": "false_positive"
                           }
                         ],
-                        "resource_identifier": 17,
+                        "resource_identifier": "17",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -507138,7 +509022,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       },
                       {
@@ -507160,12 +509044,13 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 19
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "19",
+                            "reason": "used_in_tests"
                           }
                         ],
-                        "resource_identifier": 19,
-                        "status": "denied",
+                        "resource_identifier": "19",
+                        "status": "approved",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
                         "created_at": "2024-07-01T08:43:03Z",
@@ -507180,7 +509065,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/22",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/19",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/19"
                       }
                     ]
@@ -507273,7 +509158,7 @@
     "/repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}": {
       "get": {
         "summary": "Get an alert dismissal request for secret scanning",
-        "description": "Gets a specific request to dismiss a secret scanning alert in a repository.\n\nDelegated alert dismissal must be enabled on the repository and the user must be an org admin, security manager,\nor have the \"Review and manage secret scanning alert dismissal requests\" permission to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
+        "description": "Gets the latest dismissal request for a secret scanning alert in a repository.\n\nDelegated alert dismissal must be enabled on the repository. The authenticated user must have read access to the repository's contents and secret scanning alerts.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -507393,13 +509278,13 @@
                     "data": {
                       "nullable": true,
                       "type": "array",
-                      "description": "Data describing the secret alert that is being requested to be dismissed.",
+                      "description": "The secret scanning alert and the reason for requesting dismissal.",
                       "items": {
                         "type": "object",
                         "properties": {
                           "secret_type": {
                             "type": "string",
-                            "description": "The type of secret that secret scanning detected."
+                            "description": "The display name of the detected secret type."
                           },
                           "alert_number": {
                             "type": "string",
@@ -507409,10 +509294,10 @@
                             "type": "string",
                             "description": "The reason the user provided for requesting the dismissal.",
                             "enum": [
-                              "fixed_later",
                               "false_positive",
-                              "tests",
-                              "revoked"
+                              "revoked",
+                              "used_in_tests",
+                              "wont_fix"
                             ]
                           }
                         }
@@ -507420,8 +509305,8 @@
                     },
                     "resource_identifier": {
                       "type": "string",
-                      "description": "The number of the secret scanning alert that was detected.",
-                      "example": 1234
+                      "description": "The number of the secret scanning alert, as a string.",
+                      "example": "17"
                     },
                     "status": {
                       "type": "string",
@@ -507496,12 +509381,13 @@
                     },
                     "url": {
                       "type": "string",
+                      "description": "The API URL to get the latest dismissal request for the alert.",
                       "format": "uri",
-                      "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                      "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                     },
                     "html_url": {
                       "type": "string",
-                      "description": "The URL to view the dismissal request in a browser.",
+                      "description": "The URL to view the secret scanning alert in a browser.",
                       "format": "uri",
                       "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                     }
@@ -507528,12 +509414,12 @@
                       "request_type": "secret_scanning_closure",
                       "data": [
                         {
-                          "secret_type": "adafruit_io_key",
-                          "alert_number": 17,
+                          "secret_type": "GitHub Personal Access Token",
+                          "alert_number": "17",
                           "reason": "false_positive"
                         }
                       ],
-                      "resource_identifier": 17,
+                      "resource_identifier": "17",
                       "status": "denied",
                       "requester_comment": "Test token used in the readme as an example",
                       "expires_at": "2024-07-08T08:43:03Z",
@@ -507549,7 +509435,7 @@
                           "created_at": "2024-07-02T08:43:04Z"
                         }
                       ],
-                      "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                      "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                       "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                     }
                   }

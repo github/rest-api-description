@@ -49278,7 +49278,7 @@
     "/enterprises/{enterprise}/bypass-requests/secret-scanning": {
       "get": {
         "summary": "List bypass requests for secret scanning for an enterprise",
-        "description": "List requests to bypass secret scanning push protection in an enterprise.\n\nDelegated bypass must be enabled on repositories in the enterprise and the user must be a bypass reviewer to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
+        "description": "Lists requests to bypass secret scanning push protection in an enterprise.\n\nThe authenticated user must be an enterprise owner or an enterprise security manager to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -49331,7 +49331,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -49347,7 +49347,7 @@
           },
           {
             "name": "request_status",
-            "description": "The status of the bypass request to filter on. When specified, only requests with this status will be returned.",
+            "description": "Filter secret scanning bypass requests by status. Use `open` for pending requests that have not expired.",
             "in": "query",
             "required": false,
             "schema": {
@@ -49357,7 +49357,6 @@
                 "cancelled",
                 "approved",
                 "expired",
-                "deleted",
                 "denied",
                 "open",
                 "all"
@@ -49457,38 +49456,42 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the push rules that are being requested to be bypassed.",
+                        "description": "The secrets detected by push protection and where they were found.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
-                            "bypass_reason": {
-                              "type": "string",
-                              "enum": [
-                                "used_in_tests",
-                                "false_positive",
-                                "fix_later"
-                              ],
-                              "description": "The reason the bypass was requested."
-                            },
-                            "path": {
-                              "type": "string",
-                              "description": "The path in the repo where the secret was located during the request."
-                            },
-                            "branch": {
-                              "type": "string",
-                              "description": "The branch in the repo where the secret was located during the request."
+                            "locations": {
+                              "type": "array",
+                              "description": "The locations where push protection detected the secret.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "type": "string",
+                                    "description": "The full Git ref for the branch."
+                                  },
+                                  "commit": {
+                                    "type": "string",
+                                    "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                  }
+                                }
+                              }
                             }
                           }
                         }
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                        "example": "827efc6d56897b048c772eb4087f854f46256132"
+                        "description": "The identifier of the push protection bypass placeholder.",
+                        "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                       },
                       "status": {
                         "type": "string",
@@ -49564,14 +49567,15 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the bypass request by its request number.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                       },
                       "html_url": {
                         "type": "string",
                         "description": "The URL to view the bypass request in a browser.",
                         "format": "uri",
-                        "example": "https://github.com/octo-org/smile/exemptions/1"
+                        "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       }
                     }
                   }
@@ -49598,13 +49602,17 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "used_in_tests",
-                            "path": "/tests/README.md:16:0",
-                            "branch": "refs/heads/main"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/main",
+                                "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                                "path": "tests/README.md:16:5"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -49620,8 +49628,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       },
                       {
                         "id": 12,
@@ -49642,20 +49650,24 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "fix_later",
-                            "path": "README.md:17:0",
-                            "branch": "refs/heads/my-branch"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/my-branch",
+                                "commit": "Pending (from file editor)",
+                                "path": "README.md:17:0"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46255555",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3dj",
                         "status": "denied",
                         "requester_comment": "Token is already revoked, I'll remove it later",
                         "expires_at": "2024-07-08T07:43:03Z",
                         "created_at": "2024-07-01T07:43:03Z",
                         "responses": [
                           {
-                            "id": 42,
+                            "id": 41,
                             "reviewer": {
                               "actor_id": 4,
                               "actor_name": "octocat"
@@ -49664,8 +49676,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/2",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/2"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/24",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/24"
                       }
                     ]
                   }
@@ -145168,7 +145180,7 @@
     "/orgs/{org}/bypass-requests/secret-scanning": {
       "get": {
         "summary": "List bypass requests for secret scanning for an org",
-        "description": "List requests to bypass secret scanning push protection in an org.\n\nDelegated bypass must be enabled on repositories in the org and the user must be a bypass reviewer to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
+        "description": "Lists requests to bypass secret scanning push protection in an organization.\n\nThe authenticated user must have the \"Review and manage secret scanning bypass requests\" permission for the organization.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -145221,7 +145233,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -145237,7 +145249,7 @@
           },
           {
             "name": "request_status",
-            "description": "The status of the bypass request to filter on. When specified, only requests with this status will be returned.",
+            "description": "Filter secret scanning bypass requests by status. Use `open` for pending requests that have not expired.",
             "in": "query",
             "required": false,
             "schema": {
@@ -145247,7 +145259,6 @@
                 "cancelled",
                 "approved",
                 "expired",
-                "deleted",
                 "denied",
                 "open",
                 "all"
@@ -145347,38 +145358,42 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the push rules that are being requested to be bypassed.",
+                        "description": "The secrets detected by push protection and where they were found.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
-                            "bypass_reason": {
-                              "type": "string",
-                              "enum": [
-                                "used_in_tests",
-                                "false_positive",
-                                "fix_later"
-                              ],
-                              "description": "The reason the bypass was requested."
-                            },
-                            "path": {
-                              "type": "string",
-                              "description": "The path in the repo where the secret was located during the request."
-                            },
-                            "branch": {
-                              "type": "string",
-                              "description": "The branch in the repo where the secret was located during the request."
+                            "locations": {
+                              "type": "array",
+                              "description": "The locations where push protection detected the secret.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "type": "string",
+                                    "description": "The full Git ref for the branch."
+                                  },
+                                  "commit": {
+                                    "type": "string",
+                                    "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                  }
+                                }
+                              }
                             }
                           }
                         }
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                        "example": "827efc6d56897b048c772eb4087f854f46256132"
+                        "description": "The identifier of the push protection bypass placeholder.",
+                        "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                       },
                       "status": {
                         "type": "string",
@@ -145454,14 +145469,15 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the bypass request by its request number.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                       },
                       "html_url": {
                         "type": "string",
                         "description": "The URL to view the bypass request in a browser.",
                         "format": "uri",
-                        "example": "https://github.com/octo-org/smile/exemptions/1"
+                        "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       }
                     }
                   }
@@ -145488,13 +145504,17 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "used_in_tests",
-                            "path": "/tests/README.md:16:0",
-                            "branch": "refs/heads/main"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/main",
+                                "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                                "path": "tests/README.md:16:5"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -145510,8 +145530,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       },
                       {
                         "id": 12,
@@ -145532,20 +145552,24 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "fix_later",
-                            "path": "README.md:17:0",
-                            "branch": "refs/heads/my-branch"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/my-branch",
+                                "commit": "Pending (from file editor)",
+                                "path": "README.md:17:0"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46255555",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3dj",
                         "status": "denied",
                         "requester_comment": "Token is already revoked, I'll remove it later",
                         "expires_at": "2024-07-08T07:43:03Z",
                         "created_at": "2024-07-01T07:43:03Z",
                         "responses": [
                           {
-                            "id": 42,
+                            "id": 41,
                             "reviewer": {
                               "actor_id": 4,
                               "actor_name": "octocat"
@@ -145554,8 +145578,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/2",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/2"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/24",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/24"
                       }
                     ]
                   }
@@ -158363,7 +158387,7 @@
           },
           {
             "name": "reviewer",
-            "description": "Filter bypass requests by the handle of the GitHub user who reviewed the bypass request.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who reviewed the dismissal request.",
             "in": "query",
             "required": false,
             "schema": {
@@ -158372,7 +158396,7 @@
           },
           {
             "name": "requester",
-            "description": "Filter bypass requests by the handle of the GitHub user who requested the bypass.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who requested the dismissal.",
             "in": "query",
             "required": false,
             "schema": {
@@ -158381,7 +158405,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -158511,13 +158535,13 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the secret alert that is being requested to be dismissed.",
+                        "description": "The secret scanning alert and the reason for requesting dismissal.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
                             "alert_number": {
                               "type": "string",
@@ -158527,10 +158551,10 @@
                               "type": "string",
                               "description": "The reason the user provided for requesting the dismissal.",
                               "enum": [
-                                "fixed_later",
                                 "false_positive",
-                                "tests",
-                                "revoked"
+                                "revoked",
+                                "used_in_tests",
+                                "wont_fix"
                               ]
                             }
                           }
@@ -158538,8 +158562,8 @@
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The number of the secret scanning alert that was detected.",
-                        "example": 1234
+                        "description": "The number of the secret scanning alert, as a string.",
+                        "example": "17"
                       },
                       "status": {
                         "type": "string",
@@ -158614,12 +158638,13 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the latest dismissal request for the alert.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                       },
                       "html_url": {
                         "type": "string",
-                        "description": "The URL to view the dismissal request in a browser.",
+                        "description": "The URL to view the secret scanning alert in a browser.",
                         "format": "uri",
                         "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       }
@@ -158648,12 +158673,12 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 17,
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "17",
                             "reason": "false_positive"
                           }
                         ],
-                        "resource_identifier": 17,
+                        "resource_identifier": "17",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -158669,7 +158694,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       },
                       {
@@ -158691,12 +158716,13 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 19
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "19",
+                            "reason": "used_in_tests"
                           }
                         ],
-                        "resource_identifier": 19,
-                        "status": "denied",
+                        "resource_identifier": "19",
+                        "status": "approved",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
                         "created_at": "2024-07-01T08:43:03Z",
@@ -158711,7 +158737,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/22",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/19",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/19"
                       }
                     ]
@@ -317522,7 +317548,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -317538,7 +317564,7 @@
           },
           {
             "name": "request_status",
-            "description": "The status of the bypass request to filter on. When specified, only requests with this status will be returned.",
+            "description": "Filter secret scanning bypass requests by status. Use `open` for pending requests that have not expired.",
             "in": "query",
             "required": false,
             "schema": {
@@ -317548,7 +317574,6 @@
                 "cancelled",
                 "approved",
                 "expired",
-                "deleted",
                 "denied",
                 "open",
                 "all"
@@ -317648,38 +317673,42 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the push rules that are being requested to be bypassed.",
+                        "description": "The secrets detected by push protection and where they were found.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
-                            "bypass_reason": {
-                              "type": "string",
-                              "enum": [
-                                "used_in_tests",
-                                "false_positive",
-                                "fix_later"
-                              ],
-                              "description": "The reason the bypass was requested."
-                            },
-                            "path": {
-                              "type": "string",
-                              "description": "The path in the repo where the secret was located during the request."
-                            },
-                            "branch": {
-                              "type": "string",
-                              "description": "The branch in the repo where the secret was located during the request."
+                            "locations": {
+                              "type": "array",
+                              "description": "The locations where push protection detected the secret.",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "branch": {
+                                    "type": "string",
+                                    "description": "The full Git ref for the branch."
+                                  },
+                                  "commit": {
+                                    "type": "string",
+                                    "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                  },
+                                  "path": {
+                                    "type": "string",
+                                    "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                  }
+                                }
+                              }
                             }
                           }
                         }
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                        "example": "827efc6d56897b048c772eb4087f854f46256132"
+                        "description": "The identifier of the push protection bypass placeholder.",
+                        "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                       },
                       "status": {
                         "type": "string",
@@ -317755,14 +317784,15 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the bypass request by its request number.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                       },
                       "html_url": {
                         "type": "string",
                         "description": "The URL to view the bypass request in a browser.",
                         "format": "uri",
-                        "example": "https://github.com/octo-org/smile/exemptions/1"
+                        "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       }
                     }
                   }
@@ -317789,13 +317819,17 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "used_in_tests",
-                            "path": "/tests/README.md:16:0",
-                            "branch": "refs/heads/main"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/main",
+                                "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                                "path": "tests/README.md:16:5"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -317811,8 +317845,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                       },
                       {
                         "id": 12,
@@ -317833,20 +317867,24 @@
                         "request_type": "secret_scanning",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "bypass_reason": "fix_later",
-                            "path": "README.md:17:0",
-                            "branch": "refs/heads/my-branch"
+                            "secret_type": "GitHub Personal Access Token",
+                            "locations": [
+                              {
+                                "branch": "refs/heads/my-branch",
+                                "commit": "Pending (from file editor)",
+                                "path": "README.md:17:0"
+                              }
+                            ]
                           }
                         ],
-                        "resource_identifier": "827efc6d56897b048c772eb4087f854f46255555",
+                        "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3dj",
                         "status": "denied",
                         "requester_comment": "Token is already revoked, I'll remove it later",
                         "expires_at": "2024-07-08T07:43:03Z",
                         "created_at": "2024-07-01T07:43:03Z",
                         "responses": [
                           {
-                            "id": 42,
+                            "id": 41,
                             "reviewer": {
                               "actor_id": 4,
                               "actor_name": "octocat"
@@ -317855,8 +317893,8 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/2",
-                        "html_url": "https://github.com/octo-org/smile/exemptions/2"
+                        "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/24",
+                        "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/24"
                       }
                     ]
                   }
@@ -318063,38 +318101,42 @@
                     "data": {
                       "nullable": true,
                       "type": "array",
-                      "description": "Data describing the push rules that are being requested to be bypassed.",
+                      "description": "The secrets detected by push protection and where they were found.",
                       "items": {
                         "type": "object",
                         "properties": {
                           "secret_type": {
                             "type": "string",
-                            "description": "The type of secret that secret scanning detected."
+                            "description": "The display name of the detected secret type."
                           },
-                          "bypass_reason": {
-                            "type": "string",
-                            "enum": [
-                              "used_in_tests",
-                              "false_positive",
-                              "fix_later"
-                            ],
-                            "description": "The reason the bypass was requested."
-                          },
-                          "path": {
-                            "type": "string",
-                            "description": "The path in the repo where the secret was located during the request."
-                          },
-                          "branch": {
-                            "type": "string",
-                            "description": "The branch in the repo where the secret was located during the request."
+                          "locations": {
+                            "type": "array",
+                            "description": "The locations where push protection detected the secret.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "branch": {
+                                  "type": "string",
+                                  "description": "The full Git ref for the branch."
+                                },
+                                "commit": {
+                                  "type": "string",
+                                  "description": "The commit SHA for a Git push or `Pending (from file editor)` for a change made in the web editor."
+                                },
+                                "path": {
+                                  "type": "string",
+                                  "description": "The file path, starting line number, and byte position on that line, separated by colons."
+                                }
+                              }
+                            }
                           }
                         }
                       }
                     },
                     "resource_identifier": {
                       "type": "string",
-                      "description": "The unique identifier for the request type of the bypass request. For example, a commit SHA.",
-                      "example": "827efc6d56897b048c772eb4087f854f46256132"
+                      "description": "The identifier of the push protection bypass placeholder.",
+                      "example": "2VQXEauseN3fWZS5NNH6SLQP3di"
                     },
                     "status": {
                       "type": "string",
@@ -318170,14 +318212,15 @@
                     },
                     "url": {
                       "type": "string",
+                      "description": "The API URL to get the bypass request by its request number.",
                       "format": "uri",
-                      "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1"
+                      "example": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42"
                     },
                     "html_url": {
                       "type": "string",
                       "description": "The URL to view the bypass request in a browser.",
                       "format": "uri",
-                      "example": "https://github.com/octo-org/smile/exemptions/1"
+                      "example": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                     }
                   }
                 },
@@ -318202,13 +318245,17 @@
                       "request_type": "secret_scanning",
                       "data": [
                         {
-                          "secret_type": "adafruit_io_key",
-                          "bypass_reason": "used_in_tests",
-                          "path": "/tests/README.md:16:0",
-                          "branch": "refs/heads/main"
+                          "secret_type": "GitHub Personal Access Token",
+                          "locations": [
+                            {
+                              "branch": "refs/heads/main",
+                              "commit": "827efc6d56897b048c772eb4087f854f46256132",
+                              "path": "tests/README.md:16:5"
+                            }
+                          ]
                         }
                       ],
-                      "resource_identifier": "827efc6d56897b048c772eb4087f854f46256132",
+                      "resource_identifier": "2VQXEauseN3fWZS5NNH6SLQP3di",
                       "status": "denied",
                       "requester_comment": "Test token used in the readme as an example",
                       "expires_at": "2024-07-08T08:43:03Z",
@@ -318224,8 +318271,8 @@
                           "created_at": "2024-07-02T08:43:04Z"
                         }
                       ],
-                      "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/1",
-                      "html_url": "https://github.com/octo-org/smile/exemptions/1"
+                      "url": "https://api.github.com/repos/octo-org/smile/bypass-requests/secret-scanning/42",
+                      "html_url": "https://github.com/octo-org/smile/secret_scanning/exemptions/42"
                     }
                   }
                 }
@@ -375698,7 +375745,7 @@
           },
           {
             "name": "reviewer",
-            "description": "Filter bypass requests by the handle of the GitHub user who reviewed the bypass request.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who reviewed the dismissal request.",
             "in": "query",
             "required": false,
             "schema": {
@@ -375707,7 +375754,7 @@
           },
           {
             "name": "requester",
-            "description": "Filter bypass requests by the handle of the GitHub user who requested the bypass.",
+            "description": "Filter alert dismissal requests by the handle of the GitHub user who requested the dismissal.",
             "in": "query",
             "required": false,
             "schema": {
@@ -375716,7 +375763,7 @@
           },
           {
             "name": "time_period",
-            "description": "The time period to filter by.\n\nFor example, `day` will filter for rule suites that occurred in the past 24 hours, and `week` will filter for rule suites that occurred in the past 7 days (168 hours).",
+            "description": "Filter requests by creation time. For example, `day` returns requests created in the past 24 hours.",
             "in": "query",
             "required": false,
             "schema": {
@@ -375846,13 +375893,13 @@
                       "data": {
                         "nullable": true,
                         "type": "array",
-                        "description": "Data describing the secret alert that is being requested to be dismissed.",
+                        "description": "The secret scanning alert and the reason for requesting dismissal.",
                         "items": {
                           "type": "object",
                           "properties": {
                             "secret_type": {
                               "type": "string",
-                              "description": "The type of secret that secret scanning detected."
+                              "description": "The display name of the detected secret type."
                             },
                             "alert_number": {
                               "type": "string",
@@ -375862,10 +375909,10 @@
                               "type": "string",
                               "description": "The reason the user provided for requesting the dismissal.",
                               "enum": [
-                                "fixed_later",
                                 "false_positive",
-                                "tests",
-                                "revoked"
+                                "revoked",
+                                "used_in_tests",
+                                "wont_fix"
                               ]
                             }
                           }
@@ -375873,8 +375920,8 @@
                       },
                       "resource_identifier": {
                         "type": "string",
-                        "description": "The number of the secret scanning alert that was detected.",
-                        "example": 1234
+                        "description": "The number of the secret scanning alert, as a string.",
+                        "example": "17"
                       },
                       "status": {
                         "type": "string",
@@ -375949,12 +375996,13 @@
                       },
                       "url": {
                         "type": "string",
+                        "description": "The API URL to get the latest dismissal request for the alert.",
                         "format": "uri",
-                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                        "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                       },
                       "html_url": {
                         "type": "string",
-                        "description": "The URL to view the dismissal request in a browser.",
+                        "description": "The URL to view the secret scanning alert in a browser.",
                         "format": "uri",
                         "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       }
@@ -375983,12 +376031,12 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 17,
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "17",
                             "reason": "false_positive"
                           }
                         ],
-                        "resource_identifier": 17,
+                        "resource_identifier": "17",
                         "status": "denied",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
@@ -376004,7 +376052,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                       },
                       {
@@ -376026,12 +376074,13 @@
                         "request_type": "secret_scanning_closure",
                         "data": [
                           {
-                            "secret_type": "adafruit_io_key",
-                            "alert_number": 19
+                            "secret_type": "GitHub Personal Access Token",
+                            "alert_number": "19",
+                            "reason": "used_in_tests"
                           }
                         ],
-                        "resource_identifier": 19,
-                        "status": "denied",
+                        "resource_identifier": "19",
+                        "status": "approved",
                         "requester_comment": "Test token used in the readme as an example",
                         "expires_at": "2024-07-08T08:43:03Z",
                         "created_at": "2024-07-01T08:43:03Z",
@@ -376046,7 +376095,7 @@
                             "created_at": "2024-07-02T08:43:04Z"
                           }
                         ],
-                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/22",
+                        "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/19",
                         "html_url": "https://github.com/octo-org/smile/security/secret-scanning/19"
                       }
                     ]
@@ -376139,7 +376188,7 @@
     "/repos/{owner}/{repo}/dismissal-requests/secret-scanning/{alert_number}": {
       "get": {
         "summary": "Get an alert dismissal request for secret scanning",
-        "description": "Gets a specific request to dismiss a secret scanning alert in a repository.\n\nDelegated alert dismissal must be enabled on the repository and the user must be an org admin, security manager,\nor have the \"Review and manage secret scanning alert dismissal requests\" permission to access this endpoint.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
+        "description": "Gets the latest dismissal request for a secret scanning alert in a repository.\n\nDelegated alert dismissal must be enabled on the repository. The authenticated user must have read access to the repository's contents and secret scanning alerts.\nPersonal access tokens (classic) need the `security_events` scope to use this endpoint.",
         "tags": [
           "secret-scanning"
         ],
@@ -376259,13 +376308,13 @@
                     "data": {
                       "nullable": true,
                       "type": "array",
-                      "description": "Data describing the secret alert that is being requested to be dismissed.",
+                      "description": "The secret scanning alert and the reason for requesting dismissal.",
                       "items": {
                         "type": "object",
                         "properties": {
                           "secret_type": {
                             "type": "string",
-                            "description": "The type of secret that secret scanning detected."
+                            "description": "The display name of the detected secret type."
                           },
                           "alert_number": {
                             "type": "string",
@@ -376275,10 +376324,10 @@
                             "type": "string",
                             "description": "The reason the user provided for requesting the dismissal.",
                             "enum": [
-                              "fixed_later",
                               "false_positive",
-                              "tests",
-                              "revoked"
+                              "revoked",
+                              "used_in_tests",
+                              "wont_fix"
                             ]
                           }
                         }
@@ -376286,8 +376335,8 @@
                     },
                     "resource_identifier": {
                       "type": "string",
-                      "description": "The number of the secret scanning alert that was detected.",
-                      "example": 1234
+                      "description": "The number of the secret scanning alert, as a string.",
+                      "example": "17"
                     },
                     "status": {
                       "type": "string",
@@ -376362,12 +376411,13 @@
                     },
                     "url": {
                       "type": "string",
+                      "description": "The API URL to get the latest dismissal request for the alert.",
                       "format": "uri",
-                      "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/1"
+                      "example": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17"
                     },
                     "html_url": {
                       "type": "string",
-                      "description": "The URL to view the dismissal request in a browser.",
+                      "description": "The URL to view the secret scanning alert in a browser.",
                       "format": "uri",
                       "example": "https://github.com/octo-org/smile/security/secret-scanning/17"
                     }
@@ -376394,12 +376444,12 @@
                       "request_type": "secret_scanning_closure",
                       "data": [
                         {
-                          "secret_type": "adafruit_io_key",
-                          "alert_number": 17,
+                          "secret_type": "GitHub Personal Access Token",
+                          "alert_number": "17",
                           "reason": "false_positive"
                         }
                       ],
-                      "resource_identifier": 17,
+                      "resource_identifier": "17",
                       "status": "denied",
                       "requester_comment": "Test token used in the readme as an example",
                       "expires_at": "2024-07-08T08:43:03Z",
@@ -376415,7 +376465,7 @@
                           "created_at": "2024-07-02T08:43:04Z"
                         }
                       ],
-                      "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/21",
+                      "url": "https://api.github.com/repos/octo-org/smile/dismissal-requests/secret-scanning/17",
                       "html_url": "https://github.com/octo-org/smile/security/secret-scanning/17"
                     }
                   }
