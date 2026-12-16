@@ -26355,7 +26355,7 @@ paths:
     post:
       summary: Revoke a list of credentials
       description: |-
-        Submit a list of credentials to be revoked. This endpoint is intended to revoke credentials the caller does not own and may have found exposed on GitHub.com or elsewhere. It can also be used for credentials associated with an old user account that you no longer have access to. Credential owners will be notified of the revocation.
+        Submit a list of credentials to be revoked. This endpoint is intended to revoke credentials the caller does not own and may have found exposed on GitHub.com or elsewhere. It can also be used for credentials associated with an old user account that you no longer have access to. Credential owners are notified of revocations, except for agent tokens and stateless user-to-server tokens.
 
         This endpoint currently accepts the following credential types:
         - Personal access tokens (classic) (`ghp_`)
@@ -26363,7 +26363,11 @@ paths:
         - OAuth app access tokens (`gho_`)
         - User-to-server tokens from GitHub Apps (`ghu_`)
         - Refresh tokens from GitHub Apps (`ghr_`)
+        - Agent tokens (`gha_`), when agent-token revocation is enabled
 
+        Revoking an agent token does not revoke its parent credential or other agent tokens issued from that parent. No owner notification is sent for agent-token revocations.
+
+        A `202 Accepted` response means the request was accepted for processing. It does not confirm that every submitted credential was recognized or revoked.
 
         Revoked credentials may impact users on GitHub Free, Pro, & Team and GitHub Enterprise Cloud, and GitHub Enterprise Cloud with Enterprise Managed Users.
         GitHub cannot reactivate any credentials that have been revoked; new credentials will need to be generated.
@@ -83898,7 +83902,7 @@ paths:
         > Forking a Repository happens asynchronously. You may have to wait a short period of time before you can access the git objects. If this takes longer than 5 minutes, be sure to contact [GitHub Enterprise Cloud Support](https://support.github.com/contact?tags=dotcom-rest-api).
 
         > [!NOTE]
-        > Although this endpoint works with GitHub Apps, the GitHub App must be installed on the destination account with access to all repositories and on the source account with access to the source repository.
+        > Although this endpoint works with GitHub Apps, a GitHub App can only fork a repository into another account if the source repository is public. The GitHub App must be installed on the destination account with access to all repositories. With an organization installation access token, the fork is created in the organization where the GitHub App is installed, and the `organization` parameter is ignored. Enterprise installations with access to all organizations must specify an `organization` to choose a covered destination.
       tags:
       - repos
       operationId: repos/create-fork
