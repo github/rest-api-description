@@ -20551,7 +20551,8 @@ paths:
         in: query
         description: A comma-separated list of resolutions. Only secret scanning alerts
           with one of these resolutions are listed. Valid resolutions are `false_positive`,
-          `wont_fix`, `revoked`, `pattern_edited`, `pattern_deleted` or `used_in_tests`.
+          `wont_fix`, `revoked`, `used_in_tests`, `pattern_edited`, `pattern_deleted`,
+          or `hidden_by_config`.
         required: false
         schema:
           type: string
@@ -20671,13 +20672,17 @@ paths:
                       type:
                       - string
                       - 'null'
-                      description: "**Required when the `state` is `resolved`.** The
-                        reason for resolving the alert."
+                      description: |-
+                        The reason the alert was resolved, or `null` if the alert is open.
+                        Only GitHub can set `pattern_edited`, `pattern_deleted`, or `hidden_by_config`.
                       enum:
                       - false_positive
                       - wont_fix
                       - revoked
                       - used_in_tests
+                      - pattern_edited
+                      - pattern_deleted
+                      - hidden_by_config
                       -
                     resolved_at:
                       type:
@@ -21018,7 +21023,7 @@ paths:
                             discussion_comment_url:
                               type: string
                               format: uri
-                              description: The API URL to get the discussion comment
+                              description: The browser URL for the discussion comment
                                 where the secret was detected.
                               examples:
                               - https://github.com/community/community/discussions/39082#discussioncomment-4158232
@@ -21162,9 +21167,9 @@ paths:
                   value:
                   - number: 2
                     created_at: '2020-11-06T18:48:51Z'
-                    url: https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2
-                    html_url: https://github.com/owner/private-repo/security/secret-scanning/2
-                    locations_url: https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2/locations
+                    url: https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2
+                    html_url: https://github.com/octocat/Hello-World/security/secret-scanning/2
+                    locations_url: https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2/locations
                     state: resolved
                     resolution: false_positive
                     resolved_at: '2020-11-07T02:47:13Z'
@@ -21297,10 +21302,9 @@ paths:
                       site_admin: true
                     push_protection_bypass_request_reviewer_comment: Example response
                     push_protection_bypass_request_comment: Example comment
-                    push_protection_bypass_request_html_url: https://github.com/owner/repo/secret_scanning_exemptions/1
+                    push_protection_bypass_request_html_url: https://github.com/octocat/Hello-World/secret_scanning/exemptions/1
                     resolution_comment: Example comment
                     validity: active
-                    publicly_leaked: false
                     multi_repo: false
                     is_base64_encoded: false
                     first_location_detected:
@@ -21310,9 +21314,9 @@ paths:
                       start_column: 1
                       end_column: 64
                       blob_sha: af5626b4a114abcb82d63db7c8082c3c4756e51b
-                      blob_url: https://api.github.com/repos/octocat/hello-world/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b
+                      blob_url: https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b
                       commit_sha: f14d7debf9775f957cf4f1e8176da0786431f72b
-                      commit_url: https://api.github.com/repos/octocat/hello-world/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b
+                      commit_url: https://api.github.com/repos/octocat/Hello-World/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b
                     has_more_locations: true
                     assigned_to:
                       login: octocat
@@ -21335,7 +21339,13 @@ paths:
                       site_admin: false
           headers:
             Link: *6
+        '400':
+          description: The state, sort field, sort direction, or pagination cursor
+            is invalid.
         '404': *24
+        '422':
+          description: A filter is invalid or the requested combination of parameters
+            is not supported.
         '503': *114
       x-github:
         githubCloudOnly: true
@@ -21408,7 +21418,7 @@ paths:
                         alert_total_percentage:
                           type: integer
                           description: The percentage of all alerts that this pattern
-                            represents, rounded to the nearest integer.
+                            represents, rounded down to an integer.
                         false_positives:
                           type: integer
                           description: The number of false positive alerts generated
@@ -21416,16 +21426,17 @@ paths:
                         false_positive_rate:
                           type: integer
                           description: The percentage of alerts from this pattern
-                            that are false positives, rounded to the nearest integer.
+                            that are false positives, rounded down to an integer.
                         bypass_rate:
                           type: integer
                           description: The percentage of blocks for this pattern that
-                            were bypassed, rounded to the nearest integer.
+                            were bypassed, rounded down to an integer.
                         default_setting:
                           type: string
                           description: The default push protection setting for this
-                            pattern.
+                            pattern. Always `not-set` for custom patterns.
                           enum:
+                          - not-set
                           - disabled
                           - enabled
                         enterprise_setting:
@@ -21468,18 +21479,17 @@ paths:
                       bypass_rate: 13
                       default_setting: enabled
                       setting: enabled
-                      enterprise_setting: enabled
                     custom_pattern_overrides:
                     - token_type: cp_2
                       custom_pattern_version: 0ujsswThIGTUYm2K8FjOOfXtY1K
-                      slug: custom-api-key
+                      slug: custom_api_key
                       display_name: Custom API Key
                       alert_total: 15
                       alert_total_percentage: 36
                       false_positives: 3
                       false_positive_rate: 20
                       bypass_rate: 20
-                      default_setting: disabled
+                      default_setting: not-set
                       setting: enabled
         '403': *41
         '404': *24
@@ -21487,6 +21497,10 @@ paths:
       summary: Update enterprise pattern configurations
       description: |-
         Updates the secret scanning pattern configurations for an enterprise.
+
+        At least one of `provider_pattern_settings` or `custom_pattern_settings` must be a non-empty array.
+
+        Omit `pattern_config_version` when creating a configuration. When updating an existing configuration, provide its current `pattern_config_version`.
 
         Personal access tokens (classic) need the `admin:enterprise` scope to use this endpoint.
       tags:
@@ -21512,7 +21526,8 @@ paths:
                 pattern_config_version: *148
                 provider_pattern_settings:
                   type: array
-                  description: Pattern settings for provider patterns.
+                  description: Settings for provider patterns. `token_type` and `push_protection_setting`
+                    are required for each pattern.
                   items:
                     type: object
                     properties:
@@ -21528,7 +21543,9 @@ paths:
                         - enabled
                 custom_pattern_settings:
                   type: array
-                  description: Pattern settings for custom patterns.
+                  description: Settings for custom patterns. `token_type`, `push_protection_setting`,
+                    and a non-empty `custom_pattern_version` are required for each
+                    pattern.
                   items:
                     type: object
                     properties:
@@ -52291,7 +52308,13 @@ paths:
                 default: *369
           headers:
             Link: *6
+        '400':
+          description: The state, sort field, sort direction, or pagination cursor
+            is invalid.
         '404': *24
+        '422':
+          description: A filter is invalid or the requested combination of parameters
+            is not supported.
         '503': *114
       x-github:
         githubCloudOnly: false
@@ -52333,6 +52356,10 @@ paths:
       description: |-
         Updates the secret scanning pattern configurations for an organization.
 
+        At least one of `provider_pattern_settings` or `custom_pattern_settings` must be a non-empty array.
+
+        Omit `pattern_config_version` when creating a configuration. When updating an existing configuration, provide its current `pattern_config_version`.
+
         Personal access tokens (classic) need the `write:org` scope to use this endpoint.
       tags:
       - secret-scanning
@@ -52357,7 +52384,8 @@ paths:
                 pattern_config_version: *148
                 provider_pattern_settings:
                   type: array
-                  description: Pattern settings for provider patterns.
+                  description: Settings for provider patterns. `token_type` and `push_protection_setting`
+                    are required for each pattern.
                   items:
                     type: object
                     properties:
@@ -52373,7 +52401,9 @@ paths:
                         - enabled
                 custom_pattern_settings:
                   type: array
-                  description: Pattern settings for custom patterns.
+                  description: Settings for custom patterns. `token_type`, `push_protection_setting`,
+                    and a non-empty `custom_pattern_version` are required for each
+                    pattern.
                   items:
                     type: object
                     properties:
@@ -95196,7 +95226,7 @@ paths:
       description: |-
         Lists secret scanning alerts for an eligible repository, from newest to oldest.
 
-        The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+        The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.
 
         OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
       tags:
@@ -95379,9 +95409,9 @@ paths:
                   value:
                   - number: 2
                     created_at: '2020-11-06T18:48:51Z'
-                    url: https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2
-                    html_url: https://github.com/owner/private-repo/security/secret-scanning/2
-                    locations_url: https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/2/locations
+                    url: https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2
+                    html_url: https://github.com/octocat/Hello-World/security/secret-scanning/2
+                    locations_url: https://api.github.com/repos/octocat/Hello-World/secret-scanning/alerts/2/locations
                     state: resolved
                     resolution: false_positive
                     resolved_at: '2020-11-07T02:47:13Z'
@@ -95449,10 +95479,9 @@ paths:
                       site_admin: true
                     push_protection_bypass_request_reviewer_comment: Example response
                     push_protection_bypass_request_comment: Example comment
-                    push_protection_bypass_request_html_url: https://github.com/owner/repo/secret_scanning_exemptions/1
+                    push_protection_bypass_request_html_url: https://github.com/octocat/Hello-World/secret_scanning/exemptions/1
                     resolution_comment: Example comment
                     validity: inactive
-                    publicly_leaked: false
                     multi_repo: false
                     is_base64_encoded: false
                     first_location_detected:
@@ -95462,9 +95491,9 @@ paths:
                       start_column: 1
                       end_column: 64
                       blob_sha: af5626b4a114abcb82d63db7c8082c3c4756e51b
-                      blob_url: https://api.github.com/repos/octocat/hello-world/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b
+                      blob_url: https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b
                       commit_sha: f14d7debf9775f957cf4f1e8176da0786431f72b
-                      commit_url: https://api.github.com/repos/octocat/hello-world/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b
+                      commit_url: https://api.github.com/repos/octocat/Hello-World/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b
                     has_more_locations: true
                     assigned_to:
                       login: octocat
@@ -95485,9 +95514,15 @@ paths:
                       received_events_url: https://api.github.com/users/octocat/received_events
                       type: User
                       site_admin: false
+        '400':
+          description: The state, sort field, sort direction, or pagination cursor
+            is invalid.
         '404':
-          description: Repository is public or secret scanning is disabled for the
-            repository
+          description: Secret scanning is disabled for the repository, or the repository
+            was not found.
+        '422':
+          description: A filter is invalid or the requested combination of parameters
+            is not supported.
         '503': *114
       x-github:
         githubCloudOnly: false
@@ -95500,7 +95535,7 @@ paths:
       description: |-
         Gets a single secret scanning alert detected in an eligible repository.
 
-        The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+        The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.
 
         OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
       tags:
@@ -95675,9 +95710,11 @@ paths:
                     validity: unknown
                     multi_repo: false
         '304': *40
+        '400':
+          description: The alert number is invalid.
         '404':
-          description: Repository is public, or secret scanning is disabled for the
-            repository, or the resource is not found
+          description: Secret scanning is disabled for the repository, or the resource
+            was not found.
         '503': *114
       x-github:
         githubCloudOnly: false
@@ -95691,7 +95728,9 @@ paths:
 
         You can also use this endpoint to assign or unassign an alert to a user who has write access to the repository.
 
-        The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+        The response omits `metadata`. To retrieve available metadata, use [Get a secret scanning alert](https://docs.github.com/enterprise-server@3.22/rest/secret-scanning/secret-scanning#get-a-secret-scanning-alert).
+
+        The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view and resolve secret scanning alerts.
 
         OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
 
@@ -95715,7 +95754,18 @@ paths:
               type: object
               properties:
                 state: *645
-                resolution: *646
+                resolution:
+                  type:
+                  - string
+                  - 'null'
+                  description: "**Required when the `state` is `resolved`.** The reason
+                    for resolving the alert."
+                  enum:
+                  - false_positive
+                  - wont_fix
+                  - revoked
+                  - used_in_tests
+                  -
                 resolution_comment:
                   description: An optional comment when closing or reopening an alert.
                     Cannot be updated or deleted.
@@ -95760,7 +95810,7 @@ paths:
                   assignee:
       responses:
         '200':
-          description: Response
+          description: The updated alert. This response omits `metadata`.
           content:
             application/json:
               schema: *648
@@ -95773,7 +95823,7 @@ paths:
                     html_url: https://github.com/owner/private-repo/security/secret-scanning/42
                     locations_url: https://api.github.com/repos/owner/private-repo/secret-scanning/alerts/42/locations
                     state: resolved
-                    resolution: used_in_tests
+                    resolution: false_positive
                     resolved_at: '2020-11-16T22:42:07Z'
                     resolved_by:
                       login: monalisa
@@ -95821,18 +95871,18 @@ paths:
                       type: User
                       site_admin: false
         '400':
-          description: Bad request, resolution comment is invalid or the resolution
-            was not changed.
+          description: The alert number is invalid, the resolution comment exceeds
+            280 characters, or another argument is invalid.
         '403':
           description: Delegated alert dismissal is enabled and the authenticated
             user is not a valid reviewer.
         '404':
-          description: Repository is public, or secret scanning is disabled for the
-            repository, or the resource is not found
+          description: Secret scanning is disabled for the repository, or the resource
+            was not found.
         '422':
-          description: State does not match the resolution or resolution comment,
-            assignee does not have write access to the repository, or the requested
-            validity change could not be applied to this alert
+          description: The state and resolution are inconsistent, a resolution comment
+            was provided without a new resolution, the assignee is invalid, or the
+            requested validity change cannot be applied.
         '503': *114
       x-github:
         enabledForGitHubApps: true
@@ -95845,7 +95895,7 @@ paths:
       description: |-
         Lists all locations for a given secret scanning alert for an eligible repository.
 
-        The authenticated user must be an administrator for the repository or for the organization that owns the repository to use this endpoint.
+        The authenticated user must be a repository administrator, an organization owner or security manager, or have a custom role with permission to view secret scanning alerts.
 
         OAuth app tokens and personal access tokens (classic) need the `repo` or `security_events` scope to use this endpoint. If this endpoint is only used with public repositories, the token can use the `public_repo` scope instead.
       tags:
@@ -95919,9 +95969,9 @@ paths:
                       start_column: 1
                       end_column: 64
                       blob_sha: af5626b4a114abcb82d63db7c8082c3c4756e51b
-                      blob_url: https://api.github.com/repos/octocat/hello-world/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b
+                      blob_url: https://api.github.com/repos/octocat/Hello-World/git/blobs/af5626b4a114abcb82d63db7c8082c3c4756e51b
                       commit_sha: f14d7debf9775f957cf4f1e8176da0786431f72b
-                      commit_url: https://api.github.com/repos/octocat/hello-world/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b
+                      commit_url: https://api.github.com/repos/octocat/Hello-World/git/commits/f14d7debf9775f957cf4f1e8176da0786431f72b
                   - type: wiki_commit
                     details:
                       path: "/example/Home.md"
@@ -95944,13 +95994,13 @@ paths:
                       issue_comment_url: https://api.github.com/repos/octocat/Hello-World/issues/comments/1081119451
                   - type: discussion_title
                     details:
-                      discussion_title_url: https://github.com/community/community/discussions/39082
+                      discussion_title_url: https://github.com/octocat/Hello-World/discussions/39082
                   - type: discussion_body
                     details:
-                      discussion_body_url: https://github.com/community/community/discussions/39082#discussion-4566270
+                      discussion_body_url: https://github.com/octocat/Hello-World/discussions/39082#discussion-4566270
                   - type: discussion_comment
                     details:
-                      discussion_comment_url: https://github.com/community/community/discussions/39082#discussioncomment-4158232
+                      discussion_comment_url: https://github.com/octocat/Hello-World/discussions/39082#discussioncomment-4158232
                   - type: pull_request_title
                     details:
                       pull_request_title_url: https://api.github.com/repos/octocat/Hello-World/pulls/2846
@@ -95968,9 +96018,11 @@ paths:
                       pull_request_review_comment_url: https://api.github.com/repos/octocat/Hello-World/pulls/comments/12
           headers:
             Link: *6
+        '400':
+          description: The alert number is invalid.
         '404':
-          description: Repository is public, or secret scanning is disabled for the
-            repository, or the resource is not found
+          description: Secret scanning is disabled for the repository, or the resource
+            was not found.
         '503': *114
       x-github:
         githubCloudOnly: false
