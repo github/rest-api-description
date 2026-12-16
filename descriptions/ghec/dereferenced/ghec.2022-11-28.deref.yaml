@@ -54693,10 +54693,8 @@ paths:
                           - user
                         budget_entity_name:
                           type: string
-                          description: For organization scope, the organization login;
-                            for repository scope, the owner/repository name; and for
-                            cost_center and multi_user_cost_center scopes, the cost
-                            center UUID. Enterprise scope does not include a name.
+                          description: The name of the entity for the budget (enterprise
+                            does not require a name).
                           example: octocat/hello-world
                         user:
                           type: string
@@ -55207,9 +55205,7 @@ paths:
                     - user
                   budget_entity_name:
                     type: string
-                    description: For organization scope, the organization login; for
-                      repository scope, the owner/repository name; and for cost_center
-                      and multi_user_cost_center scopes, the cost center UUID.
+                    description: The name of the entity to apply the budget to
                     example: octocat/hello-world
                   user:
                     type: string
@@ -86607,6 +86603,7 @@ paths:
         '204':
           description: Response
         '403': *29
+        '409': *131
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: true
@@ -87174,6 +87171,7 @@ paths:
           description: Response
         '403': *29
         '404': *6
+        '409': *131
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: true
@@ -116744,6 +116742,13 @@ paths:
                     enum:
                     - enabled
                     - disabled
+                  scheduled_repository_scan:
+                    description: Whether the default branch is rescanned with AI Scan
+                      on a weekly schedule. Each scan uses AI credits.
+                    type: string
+                    enum:
+                    - enabled
+                    - disabled
                 required:
                 - pr_scan
               examples:
@@ -116751,6 +116756,7 @@ paths:
                   value:
                     pr_scan: enabled
                     repository_scan: enabled
+                    scheduled_repository_scan: enabled
         '403': &651
           description: Response if GitHub Advanced Security is not enabled for this
             repository
@@ -116796,6 +116802,15 @@ paths:
                 repository_scan:
                   description: Whether to enable or disable the full repository AI
                     Scan for the repository.
+                  type: string
+                  enum:
+                  - enabled
+                  - disabled
+                scheduled_repository_scan:
+                  description: Whether to enable or disable rescanning the default
+                    branch with AI Scan on a weekly schedule. Each scan uses AI credits.
+                    To enable scheduled scans, AI Scan for repositories (`repository_scan`)
+                    must already be enabled, or be enabled in the same request.
                   type: string
                   enum:
                   - enabled

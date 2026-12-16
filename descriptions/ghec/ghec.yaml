@@ -59663,6 +59663,8 @@ paths:
           description: Response
         '403':
           "$ref": "#/components/responses/forbidden"
+        '409':
+          "$ref": "#/components/responses/conflict"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: true
@@ -59986,6 +59988,8 @@ paths:
           "$ref": "#/components/responses/forbidden"
         '404':
           "$ref": "#/components/responses/not_found"
+        '409':
+          "$ref": "#/components/responses/conflict"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: true
@@ -143334,9 +143338,8 @@ components:
           - user
         budget_entity_name:
           type: string
-          description: For organization scope, the organization login; for repository
-            scope, the owner/repository name; and for cost_center and multi_user_cost_center
-            scopes, the cost center UUID. Enterprise scope does not include a name.
+          description: The name of the entity for the budget (enterprise does not
+            require a name).
           example: octocat/hello-world
         user:
           type: string
@@ -143550,9 +143553,7 @@ components:
           - user
         budget_entity_name:
           type: string
-          description: For organization scope, the organization login; for repository
-            scope, the owner/repository name; and for cost_center and multi_user_cost_center
-            scopes, the cost center UUID.
+          description: The name of the entity to apply the budget to
           example: octocat/hello-world
         user:
           type: string
@@ -158891,6 +158892,13 @@ components:
           enum:
           - enabled
           - disabled
+        scheduled_repository_scan:
+          description: Whether the default branch is rescanned with AI Scan on a weekly
+            schedule. Each scan uses AI credits.
+          type: string
+          enum:
+          - enabled
+          - disabled
       required:
       - pr_scan
     code-scanning-ai-scan-enablement-update:
@@ -158907,6 +158915,15 @@ components:
         repository_scan:
           description: Whether to enable or disable the full repository AI Scan for
             the repository.
+          type: string
+          enum:
+          - enabled
+          - disabled
+        scheduled_repository_scan:
+          description: Whether to enable or disable rescanning the default branch
+            with AI Scan on a weekly schedule. Each scan uses AI credits. To enable
+            scheduled scans, AI Scan for repositories (`repository_scan`) must already
+            be enabled, or be enabled in the same request.
           type: string
           enum:
           - enabled
@@ -301999,6 +302016,7 @@ components:
       value:
         pr_scan: enabled
         repository_scan: enabled
+        scheduled_repository_scan: enabled
     code-scanning-alert-items:
       value:
       - number: 4
