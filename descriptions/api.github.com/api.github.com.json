@@ -123886,6 +123886,99 @@
         }
       }
     },
+    "code-scanning-analysis-completed": {
+      "post": {
+        "summary": "This event occurs when GitHub finishes processing an uploaded SARIF file. For successful processing, the resulting code scanning analyses and alerts are available through the API.\n\nTo subscribe to this event, a GitHub App must have at least read-level access for the \"Code scanning alerts\" repository permission.\n\n> [!NOTE]\n> The `code_scanning_analysis` webhook event is currently in public preview and subject to change.",
+        "description": "Processing of an uploaded SARIF file completed successfully or with processing errors.",
+        "operationId": "code-scanning-analysis/completed",
+        "externalDocs": {
+          "url": "https://docs.github.com/webhooks/webhook-events-and-payloads#code_scanning_analysis"
+        },
+        "parameters": [
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "example": "GitHub-Hookshot/123abc",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Hook-Id",
+            "in": "header",
+            "example": 12312312,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Event",
+            "in": "header",
+            "example": "code_scanning_analysis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Hook-Installation-Target-Id",
+            "in": "header",
+            "example": 123123,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Github-Hook-Installation-Target-Type",
+            "in": "header",
+            "example": "repository",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-GitHub-Delivery",
+            "in": "header",
+            "example": "0b989ba4-242f-11e5-81e1-c7b6966d2516",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Hub-Signature-256",
+            "in": "header",
+            "example": "sha256=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/webhook-code-scanning-analysis-completed"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Return a 200 status to indicate that the data was received successfully"
+          }
+        },
+        "x-github": {
+          "githubCloudOnly": false,
+          "category": "webhooks",
+          "subcategory": "code_scanning_analysis",
+          "supported-webhook-types": [
+            "repository",
+            "organization",
+            "app"
+          ]
+        }
+      }
+    },
     "commit-comment-created": {
       "post": {
         "summary": "This event occurs when there is activity relating to commit comments. For more information about commit comments, see \"[Commenting on a pull request](https://docs.github.com/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request).\" For information about the APIs to manage commit comments, see [the GraphQL API documentation](https://docs.github.com/graphql/reference/objects#commitcomment) or \"[Commit comments](https://docs.github.com/rest/commits/comments)\" in the REST API documentation.\n\nFor activity relating to comments on pull request reviews, use the `pull_request_review_comment` event. For activity relating to issue comments, use the `issue_comment` event. For activity relating to discussion comments, use the `discussion_comment` event.\n\nTo subscribe to this event, a GitHub App must have at least read-level access for the \"Contents\" repository permission.",
@@ -211388,6 +211481,176 @@
           "alert",
           "repository",
           "sender"
+        ]
+      },
+      "webhook-code-scanning-analysis-completed": {
+        "title": "code_scanning_analysis completed event",
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "completed"
+            ]
+          },
+          "code_scanning_analysis": {
+            "description": "The completed SARIF upload processing operation.",
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "conclusion": {
+                    "description": "The result of processing the uploaded SARIF file.",
+                    "type": "string",
+                    "enum": [
+                      "success",
+                      "failure"
+                    ]
+                  },
+                  "sarif_id": {
+                    "description": "The identifier of the uploaded SARIF file. Together with `repository.id`, this value identifies the upload.",
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "4f8c4b72-21de-4d98-a425-2d825750d4fa"
+                  },
+                  "ref": {
+                    "description": "The full Git reference of the code analyzed by the uploaded SARIF file.",
+                    "type": "string",
+                    "example": "refs/heads/main"
+                  },
+                  "commit_sha": {
+                    "description": "The SHA of the commit analyzed by the uploaded SARIF file.",
+                    "type": "string",
+                    "example": "7f3a2e3fd5e1736ddf6f0da15db67c49c35a4921"
+                  },
+                  "tools": {
+                    "description": "The unordered set of distinct tool names in the uploaded SARIF file. If this property is omitted, the tools are unknown. An empty array indicates that the upload authoritatively contained no tools.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "The name of a tool represented in the uploaded SARIF file.",
+                          "type": "string",
+                          "example": "CodeQL"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  },
+                  "workflow_run": {
+                    "description": "Information about the workflow run that uploaded the SARIF file. This property is omitted for uploads that did not originate from GitHub Actions.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "The identifier of the workflow run.",
+                        "type": "integer",
+                        "example": 18004209123
+                      },
+                      "run_attempt": {
+                        "description": "The attempt number of the workflow run.",
+                        "type": "integer",
+                        "example": 2
+                      },
+                      "workflow_id": {
+                        "description": "The identifier of the workflow definition. This can be `null` if the workflow run is no longer available when the event is processed.",
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 161335
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "run_attempt",
+                      "workflow_id"
+                    ]
+                  }
+                },
+                "required": [
+                  "conclusion",
+                  "sarif_id",
+                  "ref",
+                  "commit_sha"
+                ]
+              },
+              {
+                "oneOf": [
+                  {
+                    "title": "Successful SARIF processing",
+                    "type": "object",
+                    "properties": {
+                      "conclusion": {
+                        "type": "string",
+                        "enum": [
+                          "success"
+                        ]
+                      },
+                      "analyses_url": {
+                        "description": "The URL for retrieving code scanning analyses associated with the SARIF upload.",
+                        "type": "string",
+                        "format": "uri",
+                        "example": "https://api.github.com/repos/octo-org/octo-repo/code-scanning/analyses?sarif_id=4f8c4b72-21de-4d98-a425-2d825750d4fa"
+                      }
+                    },
+                    "required": [
+                      "analyses_url"
+                    ]
+                  },
+                  {
+                    "title": "Failed SARIF processing",
+                    "type": "object",
+                    "properties": {
+                      "conclusion": {
+                        "type": "string",
+                        "enum": [
+                          "failure"
+                        ]
+                      },
+                      "failure": {
+                        "description": "Information about why processing failed.",
+                        "type": "object",
+                        "properties": {
+                          "errors": {
+                            "description": "Sanitized error messages associated with the failed SARIF processing operation.",
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "required": [
+                      "failure"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "repository": {
+            "$ref": "#/components/schemas/repository-webhooks"
+          },
+          "enterprise": {
+            "$ref": "#/components/schemas/enterprise-webhooks"
+          },
+          "installation": {
+            "$ref": "#/components/schemas/simple-installation"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/organization-simple-webhooks"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/simple-user"
+          }
+        },
+        "required": [
+          "action",
+          "code_scanning_analysis"
         ]
       },
       "webhook-commit-comment-created": {
