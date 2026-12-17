@@ -43947,6 +43947,238 @@ paths:
         enabledForGitHubApps: false
         category: copilot
         subcategory: copilot-coding-agent-management
+  "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud":
+    put:
+      summary: Set the Copilot in the cloud policy for an enterprise
+      description: |-
+        Sets the Copilot in the cloud policy for an enterprise.
+
+        Enterprise owners and users with `write_enterprise_ai_controls` can set the policy.
+
+        OAuth app tokens and personal access tokens (classic) need either the `admin:enterprise` or `copilot`
+        scopes to use this endpoint.
+        `manage_billing:copilot` alone is insufficient. Fine-grained personal access tokens are not
+        supported. Policy changes propagate asynchronously.
+      tags:
+      - copilot
+      operationId: copilot/set-enterprise-copilot-in-the-cloud-policy
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/enterprise-cloud@latest/rest/copilot/copilot-coding-agent-management#set-the-copilot-in-the-cloud-policy-for-an-enterprise
+      parameters:
+      - *38
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                policy_state:
+                  type: string
+                  description: The enterprise's Copilot in the cloud policy.
+                  enum:
+                  - enabled_for_all_orgs
+                  - disabled_for_all_orgs
+                  - configured_by_org_admins
+                  - enabled_for_selected_orgs
+              required:
+              - policy_state
+              additionalProperties: false
+            examples:
+              default:
+                value:
+                  policy_state: enabled_for_selected_orgs
+      responses:
+        '204': *139
+        '400': *14
+        '401': *25
+        '403': *29
+        '404': *6
+        '422': *7
+      x-github:
+        enabledForGitHubApps: true
+        category: copilot
+        subcategory: copilot-coding-agent-management
+  "/enterprises/{enterprise}/copilot/policies/copilot_in_the_cloud/organizations":
+    post:
+      summary: Add organizations to the enterprise Copilot in the cloud policy
+      description: |-
+        Enables Copilot in the cloud for the specified organizations within the enterprise.
+
+        The policy must be set to `enabled_for_selected_orgs`. Specify organization logins, custom-property
+        filters, or both. Filters match explicitly stored values, not inherited defaults, and select
+        organizations once without synchronizing future changes.
+
+        Filters select only matching organizations that have Copilot enabled. Every listed organization
+        login must belong to the enterprise and have Copilot enabled. If any listed organization is
+        ineligible, the request returns `422` and changes no organizations.
+        Enterprise owners and users with `write_enterprise_ai_controls` can use this endpoint.
+
+        OAuth app tokens and personal access tokens (classic) need either the `admin:enterprise` or `copilot`
+        scopes to use this endpoint.
+        `manage_billing:copilot` alone is insufficient. Fine-grained personal access tokens are not
+        supported. Audit log events and user settings cache updates are asynchronous.
+      tags:
+      - copilot
+      operationId: copilot/add-organizations-to-enterprise-copilot-in-the-cloud-policy
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/enterprise-cloud@latest/rest/copilot/copilot-coding-agent-management#add-organizations-to-the-enterprise-copilot-in-the-cloud-policy
+      parameters:
+      - *38
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                organizations:
+                  type: array
+                  minItems: 1
+                  description: Organization logins within this enterprise that have
+                    Copilot enabled.
+                  items:
+                    type: string
+                    minLength: 1
+                custom_properties:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: One-time filters; organizations matching any filter
+                    or login are selected.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      property_name:
+                        type: string
+                        minLength: 1
+                        description: The custom property name.
+                      values:
+                        type: array
+                        minItems: 1
+                        maxItems: 200
+                        description: Match any of these custom property values.
+                        items:
+                          type: string
+                          minLength: 1
+                    required:
+                    - property_name
+                    - values
+            examples:
+              default:
+                value:
+                  organizations:
+                  - my-org
+                  custom_properties:
+                  - property_name: department
+                    values:
+                    - engineering
+                    - security
+      responses:
+        '204': *139
+        '400': *14
+        '401': *25
+        '403': *29
+        '404': *6
+        '422': *7
+      x-github:
+        enabledForGitHubApps: true
+        category: copilot
+        subcategory: copilot-coding-agent-management
+    delete:
+      summary: Remove organizations from the enterprise Copilot in the cloud policy
+      description: |-
+        Disables Copilot in the cloud for the specified organizations within the enterprise.
+
+        The policy must be set to `enabled_for_selected_orgs`. Specify organization logins, custom-property
+        filters, or both. Filters match explicitly stored values, not inherited defaults, and select
+        organizations once without synchronizing future changes.
+
+        Filters select only matching organizations that have Copilot enabled. Every listed organization
+        login must belong to the enterprise and have Copilot enabled. If any listed organization is
+        ineligible, the request returns `422` and changes no organizations.
+        Enterprise owners and users with `write_enterprise_ai_controls` can use this endpoint.
+
+        OAuth app tokens and personal access tokens (classic) need either the `admin:enterprise` or `copilot`
+        scopes to use this endpoint.
+        `manage_billing:copilot` alone is insufficient. Fine-grained personal access tokens are not
+        supported. Audit log events and user settings cache updates are asynchronous.
+      tags:
+      - copilot
+      operationId: copilot/remove-organizations-from-enterprise-copilot-in-the-cloud-policy
+      externalDocs:
+        description: API method documentation
+        url: https://docs.github.com/enterprise-cloud@latest/rest/copilot/copilot-coding-agent-management#remove-organizations-from-the-enterprise-copilot-in-the-cloud-policy
+      parameters:
+      - *38
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                organizations:
+                  type: array
+                  minItems: 1
+                  description: Organization logins within this enterprise that have
+                    Copilot enabled.
+                  items:
+                    type: string
+                    minLength: 1
+                custom_properties:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: One-time filters; organizations matching any filter
+                    or login are selected.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      property_name:
+                        type: string
+                        minLength: 1
+                        description: The custom property name.
+                      values:
+                        type: array
+                        minItems: 1
+                        maxItems: 200
+                        description: Match any of these custom property values.
+                        items:
+                          type: string
+                          minLength: 1
+                    required:
+                    - property_name
+                    - values
+            examples:
+              default:
+                value:
+                  organizations:
+                  - my-org
+                  custom_properties:
+                  - property_name: department
+                    values:
+                    - engineering
+                    - security
+      responses:
+        '204': *139
+        '400': *14
+        '401': *25
+        '403': *29
+        '404': *6
+        '422': *7
+      x-github:
+        enabledForGitHubApps: true
+        category: copilot
+        subcategory: copilot-coding-agent-management
   "/enterprises/{enterprise}/copilot/usage-records":
     get:
       summary: Get Copilot usage records for an enterprise
