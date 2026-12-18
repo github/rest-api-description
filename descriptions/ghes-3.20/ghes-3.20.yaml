@@ -1748,14 +1748,15 @@ paths:
       description: |-
         Returns the GitHub App associated with the authentication credentials used. To see how many app installations are associated with this GitHub App, see the `installations_count` in the response. For more details about your app's installations, see the "[List installations for the authenticated app](https://docs.github.com/enterprise-server@3.20/rest/apps/apps#list-installations-for-the-authenticated-app)" endpoint.
 
-        You must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+        To access this endpoint, you must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
       tags:
       - apps
       operationId: apps/get-authenticated
       externalDocs:
         description: API method documentation
         url: https://docs.github.com/enterprise-server@3.20/rest/apps/apps#get-the-authenticated-app
-      parameters: []
+      parameters:
+      - "$ref": "#/components/parameters/federated-client-id"
       responses:
         '200':
           description: Response
@@ -1766,6 +1767,10 @@ paths:
               examples:
                 default:
                   "$ref": "#/components/examples/integration"
+        '401':
+          "$ref": "#/components/responses/requires_authentication"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: true
@@ -2150,7 +2155,7 @@ paths:
 
         Optionally, use the `permissions` body parameter to specify the permissions that the installation access token should have. If `permissions` is not specified, the installation access token will have all of the permissions that were granted to the app. The installation access token cannot be granted permissions that the app was not granted.
 
-        You must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+        To access this endpoint, you must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
       tags:
       - apps
       operationId: apps/create-installation-access-token
@@ -2159,6 +2164,7 @@ paths:
         url: https://docs.github.com/enterprise-server@3.20/rest/apps/apps#create-an-installation-access-token-for-an-app
       parameters:
       - "$ref": "#/components/parameters/installation-id"
+      - "$ref": "#/components/parameters/federated-client-id"
       requestBody:
         required: false
         content:
@@ -2209,6 +2215,8 @@ paths:
           "$ref": "#/components/responses/not_found"
         '422':
           "$ref": "#/components/responses/validation_failed"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: true
@@ -18584,7 +18592,7 @@ paths:
       description: |-
         Enables an authenticated GitHub App to find the organization's installation information.
 
-        You must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+        To access this endpoint, you must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
       tags:
       - apps
       operationId: apps/get-org-installation
@@ -18593,6 +18601,7 @@ paths:
         url: https://docs.github.com/enterprise-server@3.20/rest/apps/apps#get-an-organization-installation-for-the-authenticated-app
       parameters:
       - "$ref": "#/components/parameters/org"
+      - "$ref": "#/components/parameters/federated-client-id"
       responses:
         '200':
           description: Response
@@ -18603,6 +18612,10 @@ paths:
               examples:
                 default:
                   "$ref": "#/components/examples/installation"
+        '401':
+          "$ref": "#/components/responses/requires_authentication"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: false
@@ -22998,6 +23011,11 @@ paths:
 
         > [!NOTE]
         > In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see "[Managing security managers in your organization](https://docs.github.com/enterprise-server@3.20/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization)."
+
+        On this endpoint, the "Organization administration" organization permission (read)
+        also grants access to the `security_and_analysis` block for repositories accessible to the token.
+        This organization permission does not grant access to the setting on the single-repository endpoint.
+        For permission details, see "[Get a repository](https://docs.github.com/enterprise-server@3.20/rest/repos/repos#get-a-repository)."
       tags:
       - repos
       operationId: repos/list-for-org
@@ -25269,6 +25287,7 @@ paths:
 
         > [!NOTE]
         > - In order to see the `security_and_analysis` block for a repository you must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository. For more information, see "[Managing security managers in your organization](https://docs.github.com/enterprise-server@3.20/organizations/managing-peoples-access-to-your-organization-with-roles/managing-security-managers-in-your-organization)."
+        > - For GitHub Apps and fine-grained personal access tokens, the "Administration" repository permission (read) grants access to these settings. User tokens also require the user to have access to the repository's security settings. The "Code scanning alerts" permission alone does not grant access.
         > - To view merge-related settings, you must have the `contents:read` and `contents:write` permissions.
       tags:
       - repos
@@ -39298,7 +39317,7 @@ paths:
       description: |-
         Enables an authenticated GitHub App to find the repository's installation information. The installation's account type will be either an organization or a user account, depending which account the repository belongs to.
 
-        You must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+        To access this endpoint, you must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
       tags:
       - apps
       operationId: apps/get-repo-installation
@@ -39308,6 +39327,7 @@ paths:
       parameters:
       - "$ref": "#/components/parameters/owner"
       - "$ref": "#/components/parameters/repo"
+      - "$ref": "#/components/parameters/federated-client-id"
       responses:
         '200':
           description: Response
@@ -39320,8 +39340,12 @@ paths:
                   "$ref": "#/components/examples/installation"
         '301':
           "$ref": "#/components/responses/moved_permanently"
+        '401':
+          "$ref": "#/components/responses/requires_authentication"
         '404':
           "$ref": "#/components/responses/not_found"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: false
@@ -54021,7 +54045,7 @@ paths:
       description: |-
         Enables an authenticated GitHub App to find the user’s installation information.
 
-        You must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) to access this endpoint.
+        To access this endpoint, you must use a [JWT](https://docs.github.com/enterprise-server@3.20/apps/building-github-apps/authenticating-with-github-apps/#authenticating-as-a-github-app) or a federated credential. If you use a federated credential, you must also provide the `client_id` query parameter.
       tags:
       - apps
       operationId: apps/get-user-installation
@@ -54030,6 +54054,7 @@ paths:
         url: https://docs.github.com/enterprise-server@3.20/rest/apps/apps#get-a-user-installation-for-the-authenticated-app
       parameters:
       - "$ref": "#/components/parameters/username"
+      - "$ref": "#/components/parameters/federated-client-id"
       responses:
         '200':
           description: Response
@@ -54040,6 +54065,10 @@ paths:
               examples:
                 default:
                   "$ref": "#/components/examples/installation"
+        '401':
+          "$ref": "#/components/responses/requires_authentication"
+        '503':
+          "$ref": "#/components/responses/service_unavailable"
       x-github:
         githubCloudOnly: false
         enabledForGitHubApps: false
@@ -232625,6 +232654,17 @@ components:
       required: true
       schema:
         type: string
+    federated-client-id:
+      name: client_id
+      in: query
+      required: false
+      description: The client ID of the GitHub App. Required when authenticating with
+        a federated credential instead of a JWT.
+      schema:
+        type: string
+      examples:
+        default:
+          value: Iv1.8a61f9b3a7aba766
     cursor:
       name: cursor
       description: 'Used for pagination: the starting delivery from which the page
